@@ -161,6 +161,24 @@ describe('results', () => {
     expect(data.leaderboard).toMatchObject([{ name: 'First', wonTracks: 0 }]);
   });
 
+  it('lets a player name their recorded run afterwards, once, without changing the score', async () => {
+    const { code } = await createGame();
+    const board = async () =>
+      ((await (await getResults(code, SESSION)).json()) as { leaderboard: Array<{ name: string | null; wonTracks: number }> })
+        .leaderboard;
+
+    await submit(code, run('lost', 6));
+    await submit(code, run('lost', 6), { sessionId: OTHER });
+    expect(await (await submit(code, run('won', 1), { name: 'Late Lee' })).json()).toEqual({ ok: true, recorded: false });
+    await submit(code, run('lost', 6), { name: 'Changed' });
+    await submit(code, run('lost', 6));
+
+    const rows = await board();
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.name).sort()).toEqual(['Late Lee', null].sort());
+    expect(rows.every((r) => r.wonTracks === 0)).toBe(true);
+  });
+
   it('403s without a valid token and still accepts the legacy query token', async () => {
     const { code, creatorToken } = await createGame();
     expect((await api(`/api/games/${code}/results`)).status).toBe(403);

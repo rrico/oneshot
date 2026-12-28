@@ -3,7 +3,15 @@ import { Link } from 'react-router-dom';
 import type { Track, TrackResult } from '@/types';
 import { buildRecapText, scoreLine } from '@/lib/recap';
 import { buildResultsUrl } from '@/lib/playlist-codec';
-import { getPlayerName, playerIdFor, setPlayedSessionId } from '@/lib/gameStorage';
+import {
+  getPlayerName,
+  hasNamedScore,
+  markScoreNamed,
+  MAX_NAME_LENGTH,
+  playerIdFor,
+  setPlayedSessionId,
+  setPlayerName,
+} from '@/lib/gameStorage';
 import { GameShell } from '@/components/game/GameShell';
 import { RecapGrid } from '@/components/game/RecapGrid';
 import { ScoreFigure } from '@/components/game/ScoreFigure';
@@ -65,6 +73,9 @@ export function RecapView({
   const [copyFailed, setCopyFailed] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
   const submitting = useRef(false);
+  const [name, setName] = useState(() => getPlayerName());
+  const [named, setNamed] = useState(() => !!gameCode && hasNamedScore(gameCode));
+  const [nameStatus, setNameStatus] = useState<'idle' | 'saving' | 'failed'>('idle');
 
   const won = results.filter((r) => r.outcome === 'won').length;
   const firstTries = results.filter((r) => r.outcome === 'won' && r.winningAttempt === 1).length;
@@ -77,14 +88,28 @@ export function RecapView({
     submitting.current = true;
     setSubmitStatus('saving');
     const id = playerIdFor(gameCode);
-    const ok = await submitResults(gameCode, id, getPlayerName(), results);
+    const ok = await submitResults(gameCode, id, '', results);
     // Only a recorded score unlocks the leaderboard.
     if (ok) setPlayedSessionId(gameCode, id);
     setSubmitStatus(ok ? 'saved' : 'failed');
     submitting.current = false;
   }, [gameCode, practice, results]);
 
-  // Record the run once on arrival (short-link games only).
+  /** Put a name on the run that `submit` recorded. */
+  const saveName = async () => {
+    if (!gameCode || name.trim() === '' || nameStatus === 'saving') return;
+    setNameStatus('saving');
+    const ok = await submitResults(gameCode, playerIdFor(gameCode), name, results);
+    if (ok) {
+      setPlayerName(name);
+      markScoreNamed(gameCode);
+      setNamed(true);
+    }
+    setNameStatus(ok ? 'idle' : 'failed');
+  };
+
+  // Record the run once on arrival, anonymously, so a player who leaves without
+  // entering a name still counts (short-link games only).
   const submittedOnce = useRef(false);
   useEffect(() => {
     if (submittedOnce.current) return;
@@ -119,7 +144,7 @@ export function RecapView({
               ? 'Brutal playlist. Demand a rematch.'
               : firstTries > 0
                 ? `${firstTries} guessed on the first second. Show-off.`
-                : 'Solid run. Share your score below.'}
+                : 'Solid run.'}
           </p>
         </div>
 
@@ -135,7 +160,7 @@ export function RecapView({
           <div className="text-center">
             {practice ? (
               <p className="mb-3 font-mono text-[13px] text-ink-muted">
-                Practice run. Your first score is the one on the leaderboard.
+                Practice run. Your first score stands.
               </p>
             ) : submitStatus === 'failed' ? (
               <div role="alert" className="mb-3">
@@ -143,7 +168,41 @@ export function RecapView({
                 <Button onClick={() => void submit()}>Try again</Button>
               </div>
             ) : null}
-            {(practice || submitStatus === 'saved') && (
+            {!practice && submitStatus === 'saved' && !named && (
+              <form
+                className="mb-3 space-y-2.5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void saveName();
+                }}
+              >
+                <input
+                  type="text"
+                  value={name}
+                  maxLength={MAX_NAME_LENGTH}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Your name"
+                  aria-label="Your name"
+                  autoComplete="nickname"
+                  enterKeyHint="done"
+                  className="field text-center"
+                />
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="btn-big"
+                  disabled={name.trim() === '' || nameStatus === 'saving'}
+                >
+                  {nameStatus === 'saving' ? 'Saving…' : 'Add to leaderboard'}
+                </Button>
+                {nameStatus === 'failed' && (
+                  <p role="alert" className="text-sm text-danger">
+                    Couldn't save your name. Try again.
+                  </p>
+                )}
+              </form>
+            )}
+            {(practice || (submitStatus === 'saved' && named)) && (
               <Link to={`/dashboard/${gameCode}`} className="btn btn-primary btn-big">
                 See the leaderboard
               </Link>
@@ -165,9 +224,6 @@ export function RecapView({
             {copiedKey === 'link' ? 'Link copied' : gameCode ? 'Copy game link' : 'Copy results link'}
           </Button>
         </div>
-        <p className="text-center font-mono text-[13px] text-ink-muted">
-          Shares your score without spoiling the songs. Friends can play from the link.
-        </p>
 
         <div className="flex items-center justify-center gap-6 border-t-2 border-dashed border-ink-muted pt-4">
           <button onClick={onPlayAgain} className="min-h-11 cursor-pointer text-sm font-bold text-ink underline">

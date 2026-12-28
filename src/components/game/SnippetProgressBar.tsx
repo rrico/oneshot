@@ -52,9 +52,7 @@ export function SnippetProgressBar({ elapsed, unlocked, isPlaying = false }: Sni
       </div>
       <div className="mt-1.5 flex justify-between font-mono text-[13px] text-ink-muted tabular-nums">
         <span>{formatTime(elapsed)}</span>
-        <span>
-          {formatTime(unlocked)} unlocked of {formatTime(FULL_CLIP_SECONDS)}
-        </span>
+        <span>{formatTime(unlocked)}</span>
       </div>
     </div>
   );

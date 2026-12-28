@@ -9,7 +9,7 @@ For each song, players get **six attempts** while progressively longer snippets 
 ## How it works
 
 - **Studio** (`/create`): two-pane editor — search Deezer on the left, your playlist on the right. Preview tracks instantly, drag to reorder, name your game, then hit "Get link" to generate a short shareable URL.
-- **Play** (`/g/:code`): open the short link — the game loads from the backend, no account needed. Players can enter a nickname; progress is saved on the device, so a reload resumes the same round.
+- **Play** (`/g/:code`): open the short link — the game loads from the backend, no account needed. It opens straight into the first song, and players can add a nickname to their score at the end. Progress is saved on the device, so a reload resumes the same round.
 - **Leaderboard** (`/dashboard/:code`): everyone who finishes sees the ranking (most songs, then fewest tries). A player's first finished run is the one that counts; replays are practice.
 - **Play (legacy)** (`/play?d=...`): playlist encoded directly in the URL, still supported for old links.
 - **Share back**: the end-of-run recap copies an emoji results grid + the game link.
@@ -39,7 +39,7 @@ For each song, players get **six attempts** while progressively longer snippets 
 /api/games                POST  Create a game → { code, creatorToken }
 /api/games/:code          GET   Public game data → { trackIds, title, playCount }
 /api/games/:code/results  POST  Submit a finished run { sessionId, name?, perTrack } (rate limited per IP;
-                                must cover the game's tracks in order; first run per session wins)
+                                must cover the game's tracks in order; first run per session wins, and can be named once afterwards)
 /api/games/:code/results  GET   Leaderboard + aggregates (Authorization: Bearer <creator token | player session>)
 /api/og                   GET   Dynamic OG image (1200×630 PNG)
 /g/:code                  GET   SPA shell with per-game OG tags injected (HTMLRewriter)
@@ -62,7 +62,7 @@ migrations/         D1 schema migrations
 
 - **Preview URLs expire.** Deezer signs preview URLs for about 15 minutes. The play page therefore fetches each track when its round starts (plus the next one), refreshes the current one before it goes stale, and re-fetches and retries if a clip fails to start. The studio does the same for previews of older drafts.
 - **Results tokens stay out of URLs.** The creator's results link carries its token in the URL fragment (`#token=`), which is never sent to the server. On first open the token is saved on the device and removed from the address bar; API calls send it in the `Authorization` header. Older `?token=` links still work.
-- **Suggested game names never spoil.** Mixed playlists get a generic name; only single-artist and two-artist playlists are named after their artists (`src/lib/nameGenerator.ts`).
+- **Suggested game names never spoil.** Names are random `adjective-animal-verb` and never derived from the playlist (`src/lib/nameGenerator.ts`).
 
 ### Data
 

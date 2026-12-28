@@ -98,6 +98,21 @@ export function setPlayerName(name: string): void {
   } catch {}
 }
 
+/** Whether this device's score for `code` already has a name on the leaderboard. */
+export function hasNamedScore(code: string): boolean {
+  try {
+    return localStorage.getItem(`oneshot:named:${code}`) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function markScoreNamed(code: string): void {
+  try {
+    localStorage.setItem(`oneshot:named:${code}`, '1');
+  } catch {}
+}
+
 /** Session id of this device's recorded result for `code`, or null if it hasn't finished one. */
 export function getPlayedSessionId(code: string): string | null {
   try {

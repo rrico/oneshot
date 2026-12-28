@@ -116,7 +116,9 @@ export async function countPlays(db: D1Database, code: string): Promise<number> 
 
 /**
  * Record a player's result for a game. The first finished run per session is the
- * one that counts: replays never overwrite it. Returns false if one already existed.
+ * one that counts: replays never overwrite it. Players are asked for a name after
+ * their run is recorded, so a later submission may name a still-anonymous play, once.
+ * Returns false if a run already existed.
  */
 export async function insertPlay(db: D1Database, code: string, play: Play): Promise<boolean> {
   const row = await db
@@ -137,6 +139,12 @@ export async function insertPlay(db: D1Database, code: string, play: Play): Prom
       JSON.stringify(play.perTrack),
     )
     .first();
+  if (row === null && play.name !== null) {
+    await db
+      .prepare('UPDATE plays SET name = ? WHERE game_code = ? AND session_id = ? AND name IS NULL')
+      .bind(play.name, code, play.sessionId)
+      .run();
+  }
   return row !== null;
 }
 

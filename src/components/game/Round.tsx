@@ -274,7 +274,7 @@ export function Round({
               className="min-h-[3.125rem] flex-[1_1_9.5rem]"
             >
               <span aria-hidden="true">{clock.isBuffering ? '…' : clock.isPlaying ? '❚❚' : '▶'}</span>
-              {clock.isBuffering ? 'Buffering' : clock.isPlaying ? 'Pause' : `Play ${unlocked}s clip`}
+              {clock.isBuffering ? 'Buffering' : clock.isPlaying ? 'Pause' : 'Play'}
             </Button>
             {nextUnlockDelta !== null ? (
               <Button
@@ -290,9 +290,6 @@ export function Round({
               </Button>
             )}
           </div>
-          <p aria-hidden="true" className="pt-1 text-[13px] font-bold text-ink">
-            Your guess
-          </p>
           <GuessCombobox
             onSelect={handleGuess}
             isAlreadyGuessed={(candidate) => alreadyGuessed(round, candidate)}
@@ -300,9 +297,6 @@ export function Round({
             currentTrack={track}
             autoFocus={autoFocusGuess}
           />
-          <p className="font-mono text-[13px] text-ink-muted">
-            {MAX_ATTEMPTS - round.attemptIndex} {MAX_ATTEMPTS - round.attemptIndex === 1 ? 'try' : 'tries'} left
-          </p>
           <MissedGuessesList guesses={round.missedGuesses} answer={track} />
         </div>
       )}

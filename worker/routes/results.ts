@@ -32,7 +32,7 @@ export const results = createApp()
         return c.json({ ok: true });
       }
 
-      // First finished run per player counts; replays are accepted but ignored.
+      // First finished run per player counts; replays are ignored, except to name an anonymous run.
       const recorded = await insertPlay(c.env.DB, code, {
         sessionId,
         name: name ?? null,
