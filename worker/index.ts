@@ -1,3 +1,4 @@
+import { bodyLimit } from 'hono/body-limit';
 import { createApp } from './app';
 import { deleteExpired } from './lib/db';
 import { games } from './routes/games';
@@ -11,6 +12,7 @@ import { share } from './routes/share';
  * API and share-link requests.
  */
 const app = createApp()
+  .use('/api/*', bodyLimit({ maxSize: 128 * 1024, onError: (c) => c.json({ error: 'Request too large' }, 413) }))
   .route('/api/games', games)
   .route('/api/games', results)
   .route('/api/og', og)

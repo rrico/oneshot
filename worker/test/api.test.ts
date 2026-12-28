@@ -43,7 +43,7 @@ describe('POST /api/games', () => {
 
   it('drops malformed track metadata instead of failing', async () => {
     const { code, creatorToken } = await createGame({ tracks: [{ id: 'nope' }] });
-    const res = await api(`/api/games/${code}/results?token=${creatorToken}`);
+    const res = await api(`/api/games/${code}/results`, { headers: { Authorization: `Bearer ${creatorToken}` } });
     const data = (await res.json()) as { perTrack: Array<{ title: string | null }> };
     expect(data.perTrack.every((t) => t.title === null)).toBe(true);
   });
@@ -70,32 +70,42 @@ describe('GET /api/games/:code', () => {
 });
 
 describe('results', () => {
-  const submit = (code: string, perTrack: unknown[], ip = '203.0.113.1') =>
-    postJson(`/api/games/${code}/results`, { sessionId: SESSION, perTrack }, { 'CF-Connecting-IP': ip });
+  const OTHER = '99999999-8888-7777-6666-555555555555';
+  const run = (o1 = 'won', a1 = 2, o2 = 'lost', a2 = 6, o3 = 'unplayable', a3 = 0) => [
+    { trackId: 101, outcome: o1, attemptsUsed: a1 },
+    { trackId: 202, outcome: o2, attemptsUsed: a2 },
+    { trackId: 303, outcome: o3, attemptsUsed: a3 },
+  ];
+  // A fresh IP per call by default, so the per-IP rate limit only bites in its own test.
+  let ipSeq = 0;
+  const submit = (code: string, perTrack: unknown[], extra: Record<string, unknown> = {}, ip = `203.0.113.${++ipSeq}`) =>
+    postJson(`/api/games/${code}/results`, { sessionId: SESSION, perTrack, ...extra }, { 'CF-Connecting-IP': ip });
+  const getResults = (code: string, token: string, query = '') =>
+    api(`/api/games/${code}/results${query}`, { headers: { Authorization: `Bearer ${token}` } });
 
   it('records a play and aggregates it for the creator and the player', async () => {
     const { code, creatorToken } = await createGame();
-    const res = await submit(code, [
-      { trackId: 101, outcome: 'won', attemptsUsed: 2 },
-      { trackId: 202, outcome: 'lost', attemptsUsed: 6 },
-      { trackId: 303, outcome: 'unplayable', attemptsUsed: 0 },
-    ]);
+    const res = await submit(code, run());
     expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, recorded: true });
 
     expect(((await (await api(`/api/games/${code}`)).json()) as { playCount: number }).playCount).toBe(1);
 
-    for (const token of [creatorToken, SESSION]) {
-      const r = await api(`/api/games/${code}/results?token=${token}`);
+    for (const [token, viewer] of [[creatorToken, 'creator'], [SESSION, 'player']] as const) {
+      const r = await getResults(code, token);
       expect(r.status).toBe(200);
+      expect(r.headers.get('Cache-Control')).toContain('no-store');
       const data = (await r.json()) as Record<string, unknown>;
       expect(data).toMatchObject({
         gameTitle: 'Road trip',
         trackCount: 3,
         totalPlays: 1,
         avgScore: 0.5,
+        viewer,
         scoreDistribution: [{ pct: 50, count: 1 }],
-        plays: [{ score: 0.5, wonTracks: 1, playableTracks: 2 }],
+        leaderboard: [{ name: null, wonTracks: 1, playableTracks: 2, points: 5, isYou: viewer === 'player' }],
       });
+      expect(JSON.stringify(data)).not.toContain(SESSION);
       // Hardest first; unplayed tracks last.
       expect(data.perTrack).toEqual([
         { trackId: 202, title: null, artist: null, artUrl: null, winRate: 0, avgAttemptsUsed: null },
@@ -105,32 +115,80 @@ describe('results', () => {
     }
   });
 
-  it('upserts repeat submissions from the same session', async () => {
-    const { code } = await createGame();
-    await submit(code, [{ trackId: 101, outcome: 'lost', attemptsUsed: 6 }]);
-    await submit(code, [{ trackId: 101, outcome: 'won', attemptsUsed: 1 }]);
-    const { playCount } = (await (await api(`/api/games/${code}`)).json()) as { playCount: number };
-    expect(playCount).toBe(1);
+  it('ranks the leaderboard by songs, then points, and cleans up names', async () => {
+    const { code, creatorToken } = await createGame();
+    const third = '33333333-3333-3333-3333-333333333333';
+    const post = (sessionId: string, name: string, perTrack: unknown[], ip: string) =>
+      postJson(`/api/games/${code}/results`, { sessionId, name, perTrack }, { 'CF-Connecting-IP': ip });
+    await post(SESSION, '  Slow \n  Sam  ', run('won', 5, 'won', 6, 'lost', 6), '198.51.100.11');
+    await post(OTHER, 'Quick Quinn', run('won', 1, 'won', 2, 'lost', 6), '198.51.100.12');
+    await post(third, '   ', run('won', 1, 'lost', 6, 'lost', 6), '198.51.100.13');
+
+    const data = (await (await getResults(code, creatorToken, `?me=${OTHER}`)).json()) as {
+      maxPoints: number;
+      leaderboard: Array<{ name: string | null; points: number; isYou: boolean }>;
+    };
+    expect(data.maxPoints).toBe(18);
+    expect(data.leaderboard.map((p) => [p.name, p.points, p.isYou])).toEqual([
+      ['Quick Quinn', 11, true],
+      ['Slow Sam', 3, false],
+      [null, 6, false],
+    ]);
   });
 
-  it('403s without a valid token', async () => {
+  it('keeps the first run when the same player submits again', async () => {
     const { code } = await createGame();
+    await submit(code, run('lost', 6), { name: 'First' });
+    const again = await submit(code, run('won', 1, 'won', 1, 'won', 1), { name: 'Second' });
+    expect(await again.json()).toEqual({ ok: true, recorded: false });
+
+    const data = (await (await getResults(code, SESSION)).json()) as {
+      totalPlays: number;
+      leaderboard: Array<{ name: string; wonTracks: number }>;
+    };
+    expect(data.totalPlays).toBe(1);
+    expect(data.leaderboard).toMatchObject([{ name: 'First', wonTracks: 0 }]);
+  });
+
+  it('403s without a valid token and still accepts the legacy query token', async () => {
+    const { code, creatorToken } = await createGame();
     expect((await api(`/api/games/${code}/results`)).status).toBe(403);
+    expect((await getResults(code, 'wrong')).status).toBe(403);
     expect((await api(`/api/games/${code}/results?token=wrong`)).status).toBe(403);
+    expect((await api(`/api/games/${code}/results?token=${creatorToken}`)).status).toBe(200);
   });
 
   it('validates the submission body and the game', async () => {
     const { code } = await createGame();
     expect((await postJson(`/api/games/${code}/results`, { sessionId: 'x', perTrack: [] })).status).toBe(400);
-    expect((await submit(code, [{ trackId: 1, outcome: 'cheated', attemptsUsed: 1 }])).status).toBe(400);
-    expect((await submit('zzzzzzz', [{ trackId: 1, outcome: 'won', attemptsUsed: 1 }])).status).toBe(404);
+    expect((await submit(code, run('cheated'))).status).toBe(400);
+    expect((await submit('zzzzzzz', run())).status).toBe(404);
+  });
+
+  it.each([
+    ['a partial run', [{ trackId: 101, outcome: 'won', attemptsUsed: 1 }]],
+    ['tracks from another game', [1, 2, 3].map((trackId) => ({ trackId, outcome: 'won', attemptsUsed: 1 }))],
+    ['tracks out of order', [202, 101, 303].map((trackId) => ({ trackId, outcome: 'won', attemptsUsed: 1 }))],
+    ['a win with no attempts', [101, 202, 303].map((trackId) => ({ trackId, outcome: 'won', attemptsUsed: 0 }))],
+    ['too many attempts', [101, 202, 303].map((trackId) => ({ trackId, outcome: 'won', attemptsUsed: 7 }))],
+    ['a loss in fewer than six', [101, 202, 303].map((trackId) => ({ trackId, outcome: 'lost', attemptsUsed: 2 }))],
+  ])('rejects %s', async (_label, perTrack) => {
+    const { code } = await createGame();
+    expect((await submit(code, perTrack)).status).toBe(400);
+    expect(((await (await api(`/api/games/${code}`)).json()) as { playCount: number }).playCount).toBe(0);
+  });
+
+  it('rejects oversized request bodies', async () => {
+    const { code } = await createGame();
+    const res = await submit(code, run(), { name: 'x'.repeat(200 * 1024) });
+    expect(res.status).toBe(413);
   });
 
   it('rate limits submissions per IP', async () => {
     const { code } = await createGame();
     const statuses: number[] = [];
     for (let i = 0; i < 11; i++) {
-      statuses.push((await submit(code, [{ trackId: 101, outcome: 'won', attemptsUsed: 1 }], '198.51.100.7')).status);
+      statuses.push((await submit(code, run(), {}, '198.51.100.7')).status);
     }
     expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
     expect(statuses[10]).toBe(429);
@@ -164,8 +222,10 @@ describe('scheduled cleanup', () => {
     const dead = await createGame();
     await postJson(`/api/games/${dead.code}/results`, {
       sessionId: SESSION,
-      perTrack: [{ trackId: 101, outcome: 'won', attemptsUsed: 1 }],
+      perTrack: [101, 202, 303].map((trackId) => ({ trackId, outcome: 'won', attemptsUsed: 1 })),
     }, { 'CF-Connecting-IP': '192.0.2.50' });
+    const before = await env.DB.prepare('SELECT COUNT(*) AS n FROM plays WHERE game_code = ?').bind(dead.code).first<{ n: number }>();
+    expect(before?.n).toBe(1);
     await env.DB.prepare('UPDATE games SET expires_at = unixepoch() - 1 WHERE code = ?').bind(dead.code).run();
 
     const ctx = createExecutionContext();

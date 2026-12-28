@@ -13,7 +13,7 @@ export const games = createApp()
     validate('json', CreateGameBody, 'Invalid playlist: trackIds must be 1–100 positive integers, title up to 120 chars'),
     async (c) => {
       const { trackIds, title, tracks } = c.req.valid('json');
-      const meta = TrackMeta.array().safeParse(tracks);
+      const meta = TrackMeta.array().max(trackIds.length).safeParse(tracks);
       const createdAt = now();
 
       for (let i = 0; i < MAX_CODE_ATTEMPTS; i++) {
