@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Track } from '@/types';
-import { deezerSearchTracks, scoreTrackForQuery } from '@/lib/deezer';
+import { dedupeTracks, deezerSearchTracks, scoreTrackForQuery } from '@/lib/deezer';
 import { cn } from '@/lib/utils';
 
 interface GuessComboboxProps {
@@ -71,7 +71,9 @@ export function GuessCombobox({
         if (currentTrack && !tracks.some((t) => t.id === currentTrack.id) && scoreTrackForQuery(currentTrack, trimmed) >= 100) {
           finalTracks = [currentTrack, ...tracks];
         }
-        setResults(finalTracks);
+        // The catalog lists the same song many times (albums, remasters); any of them is the
+        // same guess, so show each song once.
+        setResults(dedupeTracks(finalTracks, 'loose'));
         setHighlighted(0);
         setIsOpen(true);
         setSearchFailed(false);
@@ -86,6 +88,38 @@ export function GuessCombobox({
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [query]);
+
+  // On phones the on-screen keyboard covers the lower half of the screen: bring the
+  // input to the top and fit the suggestion list into the space that's left.
+  const [listMaxHeight, setListMaxHeight] = useState<number | undefined>(undefined);
+  const fitToViewport = useCallback(() => {
+    const input = inputRef.current;
+    const viewport = window.visualViewport;
+    if (!input || !viewport) return;
+    const spaceBelow = viewport.offsetTop + viewport.height - input.getBoundingClientRect().bottom - 16;
+    setListMaxHeight(Math.max(120, Math.min(288, Math.floor(spaceBelow))));
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fitToViewport();
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', fitToViewport);
+    viewport?.addEventListener('scroll', fitToViewport);
+    return () => {
+      viewport?.removeEventListener('resize', fitToViewport);
+      viewport?.removeEventListener('scroll', fitToViewport);
+    };
+  }, [isOpen, fitToViewport]);
+
+  const bringIntoView = () => {
+    if (!window.matchMedia?.('(pointer: coarse)').matches) return;
+    // Wait for the keyboard to finish opening before measuring.
+    setTimeout(() => {
+      inputRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      setTimeout(fitToViewport, 350);
+    }, 250);
+  };
 
   const select = (track: Track) => {
     setQuery('');
@@ -137,8 +171,14 @@ export function GuessCombobox({
         onBlur={() => setTimeout(() => setIsOpen(false), 150)}
         onFocus={() => {
           if (results.length > 0) setIsOpen(true);
+          bringIntoView();
         }}
-        className="w-full rounded-xl border border-edge bg-panel px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-accent disabled:opacity-50"
+        autoCapitalize="off"
+        autoCorrect="off"
+        autoComplete="off"
+        spellCheck={false}
+        enterKeyHint="search"
+        className="w-full rounded-xl border border-edge bg-panel px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-accent disabled:opacity-50 scroll-mt-3"
       />
       {isLoadingSearch && (
         <span className="absolute top-1/2 right-4 -translate-y-1/2 text-xs text-ink-faint">searching…</span>
@@ -148,7 +188,8 @@ export function GuessCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Song suggestions"
-          className="absolute z-30 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-edge bg-panel shadow-2xl"
+          style={{ maxHeight: listMaxHeight ?? 288 }}
+          className="absolute z-30 mt-2 w-full overflow-y-auto overscroll-contain rounded-xl border border-edge bg-panel shadow-2xl"
         >
           {searchFailed ? (
             <li className="px-4 py-3 text-sm text-ink-muted">

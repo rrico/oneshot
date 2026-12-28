@@ -136,6 +136,17 @@ describe('results', () => {
     ]);
   });
 
+  it('counts tracks skipped by ending early against the score, but not against the track', async () => {
+    const { code } = await createGame();
+    await submit(code, run('won', 1, 'skipped', 0, 'skipped', 0));
+    const data = (await (await getResults(code, SESSION)).json()) as {
+      avgScore: number;
+      perTrack: Array<{ trackId: number; winRate: number | null }>;
+    };
+    expect(data.avgScore).toBeCloseTo(1 / 3);
+    expect(data.perTrack.find((t) => t.trackId === 202)?.winRate).toBeNull();
+  });
+
   it('keeps the first run when the same player submits again', async () => {
     const { code } = await createGame();
     await submit(code, run('lost', 6), { name: 'First' });

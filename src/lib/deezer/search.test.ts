@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '@/types';
-import { scoreTrackForQuery } from './search';
+import { dedupeTracks, scoreTrackForQuery } from './search';
 
 const track = (title: string, artist: string): Track => ({
   id: 1,
@@ -73,5 +73,24 @@ describe('scoreTrackForQuery', () => {
       expect(scoreTrackForQuery(t, 'HERO')).toBeGreaterThanOrEqual(100);
       expect(scoreTrackForQuery(t, 'Hero')).toBe(scoreTrackForQuery(t, 'hero'));
     });
+  });
+});
+
+describe('dedupeTracks', () => {
+  const list = [
+    { ...track('Bohemian Rhapsody', 'Queen'), id: 1 },
+    { ...track('Bohemian Rhapsody (Remastered 2011)', 'Queen'), id: 2 },
+    { ...track('bohemian rhapsody', 'QUEEN'), id: 3 },
+    { ...track('Bohemian Rhapsody', 'Panic! At The Disco'), id: 4 },
+    { ...track('(Intro)', 'Queen'), id: 5 },
+    { ...track('(Outro)', 'Queen'), id: 6 },
+  ];
+
+  it('exact: collapses identical title + artist, keeps other versions and covers', () => {
+    expect(dedupeTracks(list, 'exact').map((t) => t.id)).toEqual([1, 2, 4, 5, 6]);
+  });
+
+  it('loose: also collapses remasters, keeping the first; never merges titles that normalize to nothing', () => {
+    expect(dedupeTracks(list, 'loose').map((t) => t.id)).toEqual([1, 4, 5, 6]);
   });
 });

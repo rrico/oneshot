@@ -7,9 +7,12 @@ interface PlaylistPaneProps {
   tracks: Track[];
   onRemove: (index: number) => void;
   onMove: (from: number, to: number) => void;
+  onRefreshTrack?: (id: number) => Promise<Track | null>;
+  /** Phones: jump to the search tab from the empty state. */
+  onFindSongs?: () => void;
 }
 
-export function PlaylistPane({ tracks, onRemove, onMove }: PlaylistPaneProps) {
+export function PlaylistPane({ tracks, onRemove, onMove, onRefreshTrack, onFindSongs }: PlaylistPaneProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const touchRef = useRef<{ index: number } | null>(null);
@@ -24,10 +27,17 @@ export function PlaylistPane({ tracks, onRemove, onMove }: PlaylistPaneProps) {
           </p>
           <p className="font-medium text-ink">Your game is empty</p>
           <p className="mt-1 text-sm text-ink-muted">
-            <span className="hidden lg:inline">Search for a song on the left</span>
-            <span className="lg:hidden">Search above</span>
-            {' '}and hit + to add it.
+            <span className="hidden lg:inline">Search for a song on the left and hit + to add it.</span>
+            <span className="lg:hidden">Find a song and hit + to add it.</span>
           </p>
+          {onFindSongs && (
+            <button
+              onClick={onFindSongs}
+              className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-ink px-5 text-sm font-semibold text-surface hover:bg-white lg:hidden"
+            >
+              Find songs
+            </button>
+          )}
         </div>
       </div>
     );
@@ -63,7 +73,7 @@ export function PlaylistPane({ tracks, onRemove, onMove }: PlaylistPaneProps) {
         >
           <span
             aria-hidden="true"
-            className="touch-none cursor-grab select-none text-ink-faint"
+            className="-my-2 -ml-2 flex h-11 w-8 shrink-0 touch-none cursor-grab items-center justify-center select-none text-ink-faint"
             title="Drag to reorder"
             onTouchStart={() => {
               touchRef.current = { index };
@@ -105,7 +115,7 @@ export function PlaylistPane({ tracks, onRemove, onMove }: PlaylistPaneProps) {
             <span className="line-clamp-2 text-sm text-ink">{track.title}</span>
             <span className="block truncate text-xs text-ink-muted">{track.artist} · {formatTime(track.durationSec)}</span>
           </span>
-          <TrackPreviewButton track={track} />
+          <TrackPreviewButton track={track} onRefresh={onRefreshTrack} />
           <span className="flex shrink-0 items-center gap-1">
             <button
               disabled={index === 0}
@@ -126,7 +136,7 @@ export function PlaylistPane({ tracks, onRemove, onMove }: PlaylistPaneProps) {
             <button
               onClick={() => onRemove(index)}
               aria-label={`Remove ${track.title} from playlist`}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded text-ink-faint hover:bg-panel-hover hover:text-danger"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded text-ink-faint hover:bg-panel-hover hover:text-danger"
             >
               ✕
             </button>

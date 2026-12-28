@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Track } from '@/types';
 import {
   deezerSearchTracks,
+  dedupeTracks,
   deezerSearchArtists,
   deezerArtistTopTracks,
   deezerArtistRadioTracks,
@@ -82,7 +83,7 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
           deezerSearchArtists(trimmed).catch(() => [] as ArtistResult[]),
         ]);
         if (seq !== requestSeq.current) return;
-        setTrackResults(tracks);
+        setTrackResults(dedupeTracks(tracks, 'exact'));
         setArtistResults(artists.slice(0, 2));
         setSearchError(null);
       } catch (error) {
@@ -169,7 +170,7 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
           <button
             onClick={closeDrill}
             aria-label="Back to search"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-edge text-ink-muted hover:bg-panel hover:text-ink"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-edge text-ink-muted hover:bg-panel hover:text-ink"
           >
             ←
           </button>
@@ -190,7 +191,7 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
           </div>
         </div>
       ) : (
-        <div className="sticky top-0 z-10 mb-4 bg-surface pb-2 lg:static lg:bg-transparent lg:pb-0 relative">
+        <div className="sticky top-0 z-10 mb-4 bg-surface pt-1 pb-2 lg:relative lg:bg-transparent lg:pt-0 lg:pb-0">
           <input
             ref={inputRef}
             type="text"
@@ -201,14 +202,18 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
             }}
             placeholder="Search songs or artists…"
             aria-label="Search Deezer for tracks or artists"
-            autoFocus
+            autoFocus={!window.matchMedia?.('(pointer: coarse)').matches}
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
             className={`w-full rounded-xl border border-edge bg-panel py-3 text-base text-ink placeholder:text-ink-faint focus:border-accent ${query ? 'pl-4 pr-10' : 'px-4'}`}
           />
           {query && (
             <button
               aria-label="Clear search"
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-sm text-ink-faint hover:bg-panel-hover hover:text-ink"
+              className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-sm text-ink-faint hover:bg-panel-hover hover:text-ink"
             >
               ✕
             </button>
@@ -217,7 +222,7 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
       )}
 
       {/* Results / browse area */}
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-3">
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto lg:pr-3">
 
         {/* Drill-down track list */}
         {drill && (
@@ -263,13 +268,13 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
                         <span className="flex shrink-0 items-center gap-1.5">
                           <button
                             onClick={() => void openRadioDrill(artist)}
-                            className="rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink"
+                            className="min-h-9 cursor-pointer rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink"
                           >
                             Radio
                           </button>
                           <button
                             onClick={() => void openArtistDrill(artist)}
-                            className="rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink"
+                            className="min-h-9 cursor-pointer rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink"
                           >
                             Browse →
                           </button>

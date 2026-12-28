@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
+import { getPlayedSessionId, loadStoredGames, resultsTokenFor, saveStoredGame, setPlayedSessionId } from '@/lib/gameStorage';
+
+/** A token carried by the link itself: `#token=` (current) or `?token=` (older links). */
+function tokenFromUrl(search: URLSearchParams): string {
+  const fromHash = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('token');
+  return fromHash ?? search.get('token') ?? '';
+}
 
 interface TrackStat {
   trackId: number;
@@ -11,11 +18,13 @@ interface TrackStat {
   avgAttemptsUsed: number | null;
 }
 
-interface PlayEntry {
-  completedAt: number;
-  score: number;
+interface LeaderboardEntry {
+  name: string | null;
   wonTracks: number;
   playableTracks: number;
+  points: number;
+  completedAt: number;
+  isYou: boolean;
 }
 
 interface ScoreBucket {
@@ -31,7 +40,10 @@ interface ResultsData {
   avgScore: number;
   scoreDistribution: ScoreBucket[];
   perTrack: TrackStat[];
-  plays: PlayEntry[];
+  leaderboard: LeaderboardEntry[];
+  maxPoints: number;
+  viewer: 'creator' | 'player';
+  createdAt: number;
 }
 
 function formatDate(ts: number): string {
@@ -49,7 +61,8 @@ function SkeletonRow() {
 export function DashboardResultsPage() {
   const { code } = useParams<{ code: string }>();
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  // Read once: the token is removed from the address bar after it has been saved.
+  const [urlToken] = useState(() => tokenFromUrl(searchParams));
 
   const [data, setData] = useState<ResultsData | null>(null);
   const [error, setError] = useState<'403' | '404' | 'unknown' | null>(null);
@@ -57,18 +70,49 @@ export function DashboardResultsPage() {
 
   useEffect(() => {
     if (!code) return;
-    fetch(`/api/games/${code}/results?token=${encodeURIComponent(token)}`)
+    let cancelled = false;
+    const token = urlToken || resultsTokenFor(code) || '';
+    const me = getPlayedSessionId(code);
+    setData(null);
+    setError(null);
+    fetch(`/api/games/${code}/results${me ? `?me=${encodeURIComponent(me)}` : ''}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
       .then((r) => {
         if (r.status === 403) throw new Error('403');
         if (r.status === 404) throw new Error('404');
         if (!r.ok) throw new Error('unknown');
         return r.json() as Promise<ResultsData>;
       })
-      .then(setData)
+      .then((result) => {
+        if (cancelled) return;
+        if (urlToken) {
+          // Remember access on this device, then take the token out of the URL so it
+          // isn't left in history, screenshots or a copied address.
+          if (result.viewer === 'creator') {
+            if (!loadStoredGames().some((g) => g.code === code)) {
+              saveStoredGame({
+                code,
+                creatorToken: urlToken,
+                title: result.gameTitle ?? 'Untitled game',
+                trackCount: result.trackCount,
+                createdAt: result.createdAt,
+              });
+            }
+          } else if (!getPlayedSessionId(code)) {
+            setPlayedSessionId(code, urlToken);
+          }
+          window.history.replaceState(window.history.state, '', window.location.pathname);
+        }
+        setData(result);
+      })
       .catch((e: Error) => {
-        setError((e.message as '403' | '404' | 'unknown') ?? 'unknown');
+        if (!cancelled) setError(e.message === '403' || e.message === '404' ? e.message : 'unknown');
       });
-  }, [code, token]);
+    return () => {
+      cancelled = true;
+    };
+  }, [code, urlToken]);
 
   const playerUrl = code ? `${window.location.origin}/g/${code}` : '';
 
@@ -130,20 +174,26 @@ export function DashboardResultsPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="border-b border-edge">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-4">
-          <Link to="/" className="text-sm font-bold tracking-tight text-ink-muted hover:text-ink">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <Link to="/" className="shrink-0 text-sm font-bold tracking-tight text-ink-muted hover:text-ink">
             oneshot
           </Link>
           {data && (
-            <p className="truncate text-sm font-semibold text-ink">{data.gameTitle ?? 'Untitled game'}</p>
+            <p className="min-w-0 truncate text-sm font-semibold text-ink">{data.gameTitle ?? 'Untitled game'}</p>
           )}
-          <Link to="/dashboard" className="text-xs text-ink-muted hover:text-ink">
-            My games
-          </Link>
+          {data?.viewer === 'player' ? (
+            <Link to={`/g/${code}`} className="shrink-0 text-xs text-ink-muted hover:text-ink">
+              Back to game
+            </Link>
+          ) : (
+            <Link to="/dashboard" className="shrink-0 text-xs text-ink-muted hover:text-ink">
+              My games
+            </Link>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-6">
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6 sm:px-6">
         {!data ? (
           <>
             <div className="space-y-3">
@@ -154,12 +204,12 @@ export function DashboardResultsPage() {
           <>
             {/* Header */}
             <div className="rounded-2xl border border-edge bg-panel p-5">
-              <p className="text-sm text-ink-muted">
-                {data.trackCount} track{data.trackCount === 1 ? '' : 's'}
+              <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm text-ink-muted">
+                <span>
+                  {data.trackCount} track{data.trackCount === 1 ? '' : 's'}
+                </span>
                 {data.expiresAt && (
-                  <span className="ml-3 text-ink-faint">
-                    Results available until {formatDate(data.expiresAt)}
-                  </span>
+                  <span className="text-xs text-ink-faint">Available until {formatDate(data.expiresAt)}</span>
                 )}
               </p>
             </div>
@@ -178,20 +228,35 @@ export function DashboardResultsPage() {
               </div>
             </div>
 
-            {/* Score distribution */}
-            {data.scoreDistribution.length > 0 && (
+            {/* Leaderboard */}
+            {data.leaderboard.length > 0 && (
               <div className="rounded-2xl border border-edge bg-panel p-5">
-                <h2 className="mb-3 text-sm font-semibold text-ink">Score distribution</h2>
-                <ul className="space-y-1.5">
-                  {data.scoreDistribution.map(({ pct: p, count }) => (
-                    <li key={p} className="flex items-center justify-between text-sm">
-                      <span className="text-ink">{p}%</span>
-                      <span className="text-ink-muted">
-                        {count} {count === 1 ? 'player' : 'players'}
+                <h2 className="mb-1 text-sm font-semibold text-ink">Leaderboard</h2>
+                <p className="mb-3 text-xs text-ink-faint">
+                  Most songs wins. Ties go to whoever needed fewer tries (a first-try guess is worth 6 points).
+                </p>
+                <ol className="divide-y divide-edge">
+                  {data.leaderboard.map((entry, i) => (
+                    <li
+                      key={i}
+                      className={`flex items-center gap-3 py-2.5 ${entry.isYou ? '-mx-2 rounded-lg bg-accent/10 px-2' : ''}`}
+                    >
+                      <span className="w-7 shrink-0 text-center text-sm tabular-nums text-ink-muted">
+                        {i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-ink">
+                        {entry.name ?? <span className="text-ink-muted">Anonymous</span>}
+                        {entry.isYou && <span className="ml-2 text-xs font-semibold text-accent">You</span>}
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-sm font-semibold tabular-nums text-ink">
+                          {entry.wonTracks}/{data.trackCount}
+                        </span>
+                        <span className="block text-xs tabular-nums text-ink-faint">{entry.points} pts</span>
                       </span>
                     </li>
                   ))}
-                </ul>
+                </ol>
               </div>
             )}
 
@@ -254,13 +319,6 @@ export function DashboardResultsPage() {
                 {copied ? '✓ Copied!' : 'Copy player link'}
               </Button>
             </div>
-
-            {/* Expiry notice */}
-            {data.expiresAt && (
-              <p className="text-center text-xs text-ink-faint">
-                Results expire {formatDate(data.expiresAt)}.
-              </p>
-            )}
           </>
         )}
       </main>

@@ -34,7 +34,7 @@ export function ShareLinkBar({
 
   const creatorUrl =
     shareCode && creatorToken
-      ? `${window.location.origin}/dashboard/${shareCode}?token=${creatorToken}`
+      ? `${window.location.origin}/dashboard/${shareCode}#token=${creatorToken}` // fragment: never sent to the server
       : null;
 
   const copyText = async (key: CopyKey, text: string) => {

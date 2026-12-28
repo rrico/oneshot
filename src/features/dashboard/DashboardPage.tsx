@@ -38,7 +38,7 @@ function GameCard({ data }: { data: GameCardData }) {
   const isExpired = status === 'expired' || days === 0;
   const isWarning = !isExpired && days <= 10;
   const playerUrl = `${window.location.origin}/g/${game.code}`;
-  const resultsUrl = `/dashboard/${game.code}?token=${game.creatorToken}`;
+  const resultsUrl = `/dashboard/${game.code}`; // the creator token is read from this device's storage
 
   return (
     <div className={`rounded-2xl border p-5 ${isExpired ? 'border-edge opacity-60' : 'border-edge bg-panel'}`}>

@@ -34,6 +34,26 @@ export function scoreTrackForQuery(track: Track, query: string): number {
   return score;
 }
 
+/**
+ * Collapse catalog duplicates, keeping the first (best-ranked) of each group.
+ * - 'exact': same title and artist as written (studio: keeps live/remaster versions apart).
+ * - 'loose': same song ignoring version qualifiers (guessing: any version is the same answer).
+ */
+export function dedupeTracks(tracks: Track[], mode: 'exact' | 'loose'): Track[] {
+  const seen = new Set<string>();
+  return tracks.filter((track) => {
+    const key =
+      mode === 'loose'
+        ? `${normalizeForMatch(track.title)}\u0000${normalizeForMatch(track.artist)}`
+        : `${track.title.trim().toLowerCase()}\u0000${track.artist.trim().toLowerCase()}`;
+    // Titles that normalize to nothing (e.g. "(Intro)") can't be compared loosely.
+    if (key.startsWith('\u0000')) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const SEARCH_LIMIT = 50;
 
 export async function deezerSearchTracks(query: string): Promise<Track[]> {

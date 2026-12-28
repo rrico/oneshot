@@ -1,11 +1,16 @@
 import type { Game, Play } from './db';
 import { MAX_ATTEMPTS, type PerTrackResult } from './schemas';
 
+/** Whether the player actually heard and attempted the track (per-track stats only). */
 const isPlayable = (t: PerTrackResult) => t.outcome !== 'unplayable' && t.outcome !== 'skipped';
 
-/** Score a submitted run: fraction of playable tracks that were won. */
+/**
+ * Score a submitted run: fraction of playable tracks that were won. Tracks the
+ * player skipped by ending early still count against them (as on their recap
+ * screen); only tracks that could not be played are left out.
+ */
 export function scorePlay(perTrack: PerTrackResult[]) {
-  const playable = perTrack.filter(isPlayable);
+  const playable = perTrack.filter((t) => t.outcome !== 'unplayable');
   const won = playable.filter((t) => t.outcome === 'won');
   return {
     score: playable.length > 0 ? won.length / playable.length : 0,

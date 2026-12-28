@@ -5,6 +5,8 @@ import { encodePlaylist, MAX_TITLE_LENGTH, MAX_TRACKS } from '@/lib/playlist-cod
 import { generatePlaylistName } from '@/lib/nameGenerator';
 import { saveStoredGame, hasStoredGames } from '@/lib/gameStorage';
 import { audioEngine } from '@/lib/audio/engine';
+import { deezerRefreshTrack } from '@/lib/deezer';
+import { cn } from '@/lib/utils';
 import { Dialog } from '@/components/ui/Dialog';
 import { Round } from '@/components/game/Round';
 import { RevealCard } from '@/components/game/RevealCard';
@@ -52,6 +54,10 @@ export function StudioPage() {
   const [shareSnapshot, setShareSnapshot] = useState<string>('');
   const [awaitingTitleConfirm, setAwaitingTitleConfirm] = useState(false);
   const [showMyGames, setShowMyGames] = useState(false);
+  /** Which suggested name the shuffle button is on. */
+  const [nameVariant, setNameVariant] = useState(0);
+  /** Phones show one pane at a time; large screens show both. */
+  const [mobileTab, setMobileTab] = useState<'search' | 'playlist'>(() => (loadDraft().tracks.length > 0 ? 'playlist' : 'search'));
 
   const titleInputRef = useRef<HTMLInputElement>(null);
 
@@ -103,13 +109,6 @@ export function StudioPage() {
       : null;
   const effectiveCreatorToken = effectiveShareStatus === 'ready' ? creatorToken : null;
 
-  // Reset awaitingTitleConfirm when playlist changes after prompting
-  useEffect(() => {
-    if (awaitingTitleConfirm && effectiveShareStatus === 'idle') {
-      setAwaitingTitleConfirm(false);
-    }
-  }, [awaitingTitleConfirm, effectiveShareStatus]);
-
   const handleCreateLink = useCallback(async (): Promise<string | null> => {
     // Re-use existing code if the playlist hasn't changed
     if (shareStatus === 'ready' && shareSnapshot === currentSnapshot && shareCode) {
@@ -118,8 +117,7 @@ export function StudioPage() {
 
     // If no title and not yet awaiting confirmation: inject a generated name and prompt
     if (title.trim() === '' && !awaitingTitleConfirm) {
-      const generated = generatePlaylistName(tracks);
-      setTitle(generated);
+      setTitle(generatePlaylistName(tracks, nameVariant));
       setAwaitingTitleConfirm(true);
       // Scroll title input into view and focus it
       setTimeout(() => {
@@ -170,15 +168,30 @@ export function StudioPage() {
       setShareStatus('error');
       return null;
     }
-  }, [shareStatus, shareSnapshot, shareCode, currentSnapshot, title, tracks, awaitingTitleConfirm]);
+  }, [shareStatus, shareSnapshot, shareCode, currentSnapshot, title, tracks, awaitingTitleConfirm, nameVariant]);
+
+  const suggestName = () => {
+    const next = title.trim() === '' ? nameVariant : nameVariant + 1;
+    setNameVariant(next);
+    setTitle(generatePlaylistName(tracks, next));
+  };
 
   const addTrack = (track: Track) => {
     if (tracks.length >= MAX_TRACKS || addedIds.has(track.id)) return;
     setTracks((current) => [...current, track]);
+    setAwaitingTitleConfirm(false);
   };
+
+  /** Swap in a re-fetched copy of a track (its preview URL had expired). */
+  const refreshTrack = useCallback(async (id: number): Promise<Track | null> => {
+    const fresh = await deezerRefreshTrack(id);
+    if (fresh) setTracks((current) => current.map((t) => (t.id === id ? fresh : t)));
+    return fresh;
+  }, []);
 
   const removeTrack = (index: number) => {
     setTracks((current) => current.filter((_, i) => i !== index));
+    setAwaitingTitleConfirm(false);
   };
 
   const moveTrack = (from: number, to: number) => {
@@ -196,6 +209,31 @@ export function StudioPage() {
     setTestTrack(tracks[Math.floor(Math.random() * tracks.length)] ?? null);
   };
 
+  const mobileTabButton = (tab: 'search' | 'playlist', label: string) => (
+    <button
+      role="tab"
+      aria-selected={mobileTab === tab}
+      onClick={() => setMobileTab(tab)}
+      className={cn(
+        'flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors',
+        mobileTab === tab ? 'bg-ink text-surface' : 'text-ink-muted hover:text-ink',
+      )}
+    >
+      {label}
+      {tab === 'playlist' && tracks.length > 0 && (
+        <span
+          key={tracks.length}
+          className={cn(
+            'count-pop rounded-full px-2 py-0.5 text-xs tabular-nums',
+            mobileTab === tab ? 'bg-surface/15' : 'bg-accent/20 text-accent',
+          )}
+        >
+          {tracks.length}
+        </span>
+      )}
+    </button>
+  );
+
   const closeTestPlay = () => {
     audioEngine.stop();
     setTestTrack(null);
@@ -205,49 +243,68 @@ export function StudioPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="border-b border-edge">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           <Link to="/" className="shrink-0 text-sm font-bold tracking-tight text-ink-muted hover:text-ink">
             oneshot
           </Link>
-          <input
-            ref={titleInputRef}
-            type="text"
-            value={title}
-            maxLength={MAX_TITLE_LENGTH}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              if (awaitingTitleConfirm) setAwaitingTitleConfirm(true); // keep flag while editing
-            }}
-            placeholder="Name your game (optional)…"
-            aria-label="Playlist name"
-            className="w-full max-w-sm rounded-lg border border-transparent bg-transparent px-3 py-1.5 text-center text-base font-medium text-ink placeholder:text-ink-faint hover:border-edge focus:border-accent"
-          />
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
+            <input
+              ref={titleInputRef}
+              type="text"
+              value={title}
+              maxLength={MAX_TITLE_LENGTH}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Name your game"
+              aria-label="Game name"
+              enterKeyHint="done"
+              className={cn(
+                'w-full max-w-sm min-w-0 rounded-lg border bg-transparent px-3 py-1.5 text-center text-base font-medium text-ink placeholder:text-ink-faint focus:border-accent',
+                awaitingTitleConfirm ? 'border-accent/60' : 'border-transparent hover:border-edge',
+              )}
+            />
+            {tracks.length > 0 && (
+              <button
+                onClick={suggestName}
+                aria-label="Suggest a name"
+                title="Suggest a name"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-base text-ink-muted hover:bg-panel hover:text-ink"
+              >
+                <span aria-hidden="true">🎲</span>
+              </button>
+            )}
+          </div>
           <div className="flex shrink-0 items-center gap-3">
             {showMyGames && (
-              <Link to="/dashboard" className="text-xs text-ink-muted hover:text-ink">
+              <Link to="/dashboard" className="hidden text-xs text-ink-muted hover:text-ink sm:inline">
                 My games
               </Link>
             )}
             {tracks.length > 0 && (
-              <button
-                onClick={handleNewPlaylist}
-                className="text-xs text-ink-muted hover:text-ink"
-              >
+              <button onClick={handleNewPlaylist} className="min-h-9 cursor-pointer text-xs text-ink-muted hover:text-ink">
                 <span className="hidden sm:inline">New playlist</span>
                 <span className="sm:hidden">New</span>
               </button>
             )}
-            <span className="text-xs text-ink-faint tabular-nums">
+            <span className="hidden text-xs text-ink-faint tabular-nums sm:inline">
               {tracks.length}/{MAX_TRACKS}
             </span>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto grid min-h-0 w-full max-w-6xl gap-4 px-6 py-4 lg:flex-1 lg:grid-cols-[2fr_3fr] lg:gap-6 lg:overflow-hidden lg:py-6">
-        <SearchPane onAdd={addTrack} addedIds={addedIds} />
+      {/* pb leaves room for the fixed tab bar on phones */}
+      <main className="mx-auto grid min-h-0 w-full max-w-6xl gap-4 px-4 pt-4 pb-24 sm:px-6 lg:flex-1 lg:grid-cols-[2fr_3fr] lg:gap-6 lg:overflow-hidden lg:py-6">
+        <div className={mobileTab === 'search' ? 'contents' : 'hidden lg:contents'}>
+          <SearchPane onAdd={addTrack} addedIds={addedIds} />
+        </div>
 
-        <section aria-label="Your playlist" className="flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden">
+        <section
+          aria-label="Your playlist"
+          className={cn(
+            'min-h-0 min-w-0 flex-col gap-4 overflow-hidden',
+            mobileTab === 'playlist' ? 'flex' : 'hidden lg:flex',
+          )}
+        >
           <ShareLinkBar
             trackCount={tracks.length}
             shareStatus={effectiveShareStatus}
@@ -259,15 +316,28 @@ export function StudioPage() {
             onTestPlay={openTestPlay}
           />
           <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-            <PlaylistPane tracks={tracks} onRemove={removeTrack} onMove={moveTrack} />
-            <RecommendationsSection
-              playlistTracks={tracks}
-              addedIds={addedIds}
-              onAdd={addTrack}
+            <PlaylistPane
+              tracks={tracks}
+              onRemove={removeTrack}
+              onMove={moveTrack}
+              onRefreshTrack={refreshTrack}
+              onFindSongs={() => setMobileTab('search')}
             />
+            <RecommendationsSection playlistTracks={tracks} addedIds={addedIds} onAdd={addTrack} />
           </div>
         </section>
       </main>
+
+      <nav
+        role="tablist"
+        aria-label="Studio sections"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-edge bg-surface/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+      >
+        <div className="mx-auto flex max-w-md gap-2 rounded-2xl border border-edge bg-panel p-1">
+          {mobileTabButton('search', 'Find songs')}
+          {mobileTabButton('playlist', 'Your game')}
+        </div>
+      </nav>
 
       {testTrack && (
         <Dialog title="Test play" onClose={closeTestPlay} wide>
@@ -293,7 +363,11 @@ export function StudioPage() {
               track={testTrack}
               nextLabel="Done"
               onResolved={setTestResult}
-              autoFocusGuess
+              refreshTrack={async () => {
+                const fresh = await refreshTrack(testTrack.id);
+                if (fresh) setTestTrack(fresh);
+                return fresh;
+              }}
             />
           )}
         </Dialog>
