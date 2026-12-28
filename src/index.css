@@ -1,20 +1,42 @@
+@import '@fontsource/karla/latin-400.css';
+@import '@fontsource/karla/latin-ext-400.css';
+@import '@fontsource/karla/latin-700.css';
+@import '@fontsource/karla/latin-ext-700.css';
+@import '@fontsource/courier-prime/latin-400.css';
+@import '@fontsource/courier-prime/latin-700.css';
+@import '@fontsource/permanent-marker/latin-400.css';
 @import 'tailwindcss';
 
+/*
+ * Mixtape: a hand-labelled cassette insert. Ruled notebook paper, ballpoint
+ * blue ink, red marker for emphasis and a yellow highlighter.
+ */
 @theme {
-  --color-surface: #0b0b10;
-  --color-panel: #14141c;
-  --color-panel-hover: #1b1b26;
-  --color-edge: #262633;
-  --color-ink: #ececf2;
-  --color-ink-muted: #8d8d9f;
-  --color-ink-faint: #5c5c6e;
-  --color-accent: #22d3ee;
-  --color-accent-2: #8b5cf6;
-  --color-success: #34d399;
-  --color-warn: #fbbf24;
-  --color-danger: #f87171;
+  --color-surface: #fafaf5; /* paper */
+  --color-panel: #ffffff;
+  --color-panel-hover: #eef1fa;
+  --color-edge: #17245c; /* outlines are drawn in ink */
+  --color-rule: #d5def5; /* the paper's ruled lines */
+  --color-ink: #17245c;
+  --color-ink-deep: #0f1942;
+  --color-ink-muted: #5d678f;
+  --color-ink-faint: #687198;
+  --color-accent: #c2271f; /* red marker, dark enough for small text */
+  --color-marker: #e0342b; /* red marker for big lettering and fills */
+  --color-hi: #ffe24a; /* highlighter */
+  --color-accent-2: #ffe24a;
+  --color-tape: #5b3a1e;
+  --color-success: #1a7a43;
+  --color-warn: #96590a;
+  --color-danger: #c2271f;
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-marker: 'Permanent Marker', 'Marker Felt', 'Karla', system-ui, sans-serif;
+  --font-mono: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+}
+
+html {
+  color-scheme: light;
 }
 
 html,
@@ -26,11 +48,12 @@ body {
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Visible focus everywhere (WCAG AA) */
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 3px solid var(--color-marker);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -45,23 +68,260 @@ body {
   }
 }
 
-.gradient-accent {
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+@layer components {
+  /* A sheet of ruled paper with a red margin line. The left padding keeps content clear of the margin. */
+  .paper {
+    background-color: var(--color-surface);
+    background-image:
+      linear-gradient(to right, transparent 19px, #f3b1ac 19px, #f3b1ac 21px, transparent 21px),
+      repeating-linear-gradient(to bottom, transparent 0 31px, var(--color-rule) 31px 32px);
+    padding-left: 22px;
+  }
+  @media (min-width: 640px) {
+    .paper {
+      background-image:
+        linear-gradient(to right, transparent 33px, #f3b1ac 33px, #f3b1ac 35px, transparent 35px),
+        repeating-linear-gradient(to bottom, transparent 0 31px, var(--color-rule) 31px 32px);
+      padding-left: 36px;
+    }
+  }
+
+  /* A card cut from white paper: ink outline and a hard ink shadow. */
+  .card {
+    position: relative;
+    background: var(--color-panel);
+    border: 2px solid var(--color-ink);
+    border-radius: 4px;
+    box-shadow: 3px 3px 0 var(--color-ink);
+  }
+  .card-flat {
+    box-shadow: none;
+  }
+  /* A strip of sticky tape holding a card down. */
+  .taped::before {
+    content: '';
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    width: 92px;
+    height: 24px;
+    transform: translateX(-50%) rotate(-3deg);
+    background: rgb(255 226 74 / 0.8);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+    pointer-events: none;
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-ink);
+    background: var(--color-panel);
+    border: 2px solid var(--color-ink);
+    border-radius: 4px;
+    box-shadow: 3px 3px 0 var(--color-ink);
+    transition:
+      transform 0.08s,
+      box-shadow 0.08s,
+      background-color 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--color-panel-hover);
+  }
+  .btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--color-ink);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  .btn-primary {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-ink-deep);
+  }
+  .btn-accent {
+    background: var(--color-marker);
+    color: #fff;
+  }
+  .btn-accent:hover:not(:disabled) {
+    background: var(--color-accent);
+  }
+  .btn-danger {
+    color: var(--color-danger);
+  }
+  .btn-ghost {
+    border-color: transparent;
+    box-shadow: none;
+    background: transparent;
+    color: var(--color-ink-muted);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--color-ink);
+  }
+  .btn-ghost:active:not(:disabled) {
+    transform: none;
+  }
+  .btn-sm {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    box-shadow: 2px 2px 0 var(--color-ink);
+  }
+  .btn-sm:active:not(:disabled) {
+    transform: translate(2px, 2px);
+  }
+  /* The one big action on a screen, lettered in marker. */
+  .btn-big {
+    width: 100%;
+    min-height: 3.5rem;
+    font-family: var(--font-marker);
+    font-size: 1.25rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+
+  .field {
+    width: 100%;
+    min-height: 3.125rem;
+    padding: 0 0.875rem;
+    font-size: 1rem;
+    color: var(--color-ink);
+    background: var(--color-panel);
+    border: 2px solid var(--color-ink);
+    border-radius: 4px;
+  }
+  .field::placeholder {
+    color: var(--color-ink-faint);
+  }
+  .field:focus {
+    outline: 3px solid var(--color-marker);
+    outline-offset: 2px;
+  }
+  .field:disabled {
+    opacity: 0.5;
+  }
+
+  /* Small typewritten label, the kind stamped above a heading. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+  .eyebrow::before {
+    content: '★ ';
+  }
+
+  /* A swipe of highlighter behind lettering. */
+  .hl {
+    background: linear-gradient(transparent 58%, var(--color-hi) 58% 92%, transparent 92%);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* A numbered circle drawn in pen. */
+  .dot {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    font-family: var(--font-marker);
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--color-ink);
+    background: var(--color-panel);
+    border: 2px solid var(--color-ink);
+    border-radius: 9999px;
+  }
+  .dot-sm {
+    width: 2.125rem;
+    height: 2.125rem;
+    font-size: 0.875rem;
+  }
+  .dot-hi {
+    background: var(--color-hi);
+  }
+  .dot-red {
+    background: var(--color-marker);
+    color: #fff;
+  }
+  .dot-won {
+    background: var(--color-success);
+    border-color: var(--color-ink);
+    color: #fff;
+  }
+  .dot-miss {
+    border-style: dashed;
+    border-color: var(--color-marker);
+    color: var(--color-accent);
+  }
+  .dot-mute {
+    border-style: dashed;
+    border-color: var(--color-ink-faint);
+    color: var(--color-ink-faint);
+  }
+
+  /* Rows on the page are separated by a dashed pen line, like a handwritten track list. */
+  .rows > * {
+    border-bottom: 2px dashed var(--color-ink-muted);
+  }
+
+  /* Album art, pasted on with an ink outline. */
+  .art {
+    flex: none;
+    object-fit: cover;
+    border: 2px solid var(--color-ink);
+    border-radius: 2px;
+    background: var(--color-panel-hover);
+  }
+
+  /* The cassette: two reels with a window of tape between them. */
+  .reel {
+    flex: none;
+    width: 2.625rem;
+    height: 2.625rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 9999px;
+    background:
+      radial-gradient(circle, #fff 0 20%, var(--color-ink) 21% 27%, transparent 28%),
+      repeating-conic-gradient(var(--color-ink) 0 18deg, #fff 18deg 60deg);
+  }
+  .reel-spin {
+    animation: reel-spin 1.4s linear infinite;
+  }
 }
 
-.gradient-text {
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@keyframes reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes win-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45);
+    box-shadow:
+      3px 3px 0 var(--color-ink),
+      0 0 0 0 rgb(255 226 74 / 0.9);
   }
   100% {
-    box-shadow: 0 0 0 24px rgba(52, 211, 153, 0);
+    box-shadow:
+      3px 3px 0 var(--color-ink),
+      0 0 0 22px rgb(255 226 74 / 0);
   }
 }
 
@@ -86,7 +346,7 @@ input[type='range'].volume-slider {
   appearance: none;
   height: 4px;
   border-radius: 9999px;
-  background: var(--color-edge);
+  background: var(--color-ink-muted);
 }
 
 input[type='range'].volume-slider::-webkit-slider-thumb {
@@ -108,7 +368,7 @@ input[type='range'].volume-slider::-moz-range-thumb {
 }
 
 mark {
-  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  background: var(--color-hi);
   color: inherit;
   border-radius: 2px;
   padding: 0 1px;

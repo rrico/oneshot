@@ -25,11 +25,11 @@ export function RecapCells({ outcomes }: RecapCellsProps) {
                   : `Track ${index + 1}: unavailable`
           }
           className={cn(
-            'flex h-10 w-10 items-center justify-center rounded-lg border text-base font-bold tabular-nums',
-            result.outcome === 'won' && 'border-success/60 bg-success/15 text-success',
-            result.outcome === 'lost' && 'border-edge bg-surface text-ink-faint',
-            result.outcome === 'unplayable' && 'border-edge bg-surface text-warn',
-            result.outcome === 'skipped' && 'border-edge bg-surface text-ink-faint',
+            'dot tabular-nums',
+            result.outcome === 'won' && 'dot-won',
+            result.outcome === 'lost' && 'dot-miss',
+            result.outcome === 'unplayable' && 'dot-mute',
+            result.outcome === 'skipped' && 'dot-mute',
           )}
         >
           <span aria-hidden="true">

@@ -216,14 +216,14 @@ describe('GET /g/:code', () => {
     expect(html).toContain('<meta property="og:title" content="Quiz &lt;night&gt; &amp; &quot;more&quot;" />');
     expect(html).toContain(`<meta property="og:url" content="${BASE}/g/${code}" />`);
     expect(html).toContain('3 tracks · Guess each song');
-    expect(html).not.toContain('content="/api/og?title=oneshot"'); // generic tags removed
+    expect(html).not.toContain('content="/api/og?title=mixtape"'); // generic tags removed
     expect(html.match(/property="og:title"/g)).toHaveLength(1);
     expect(html).toContain('<div id="root">');
   });
 
   it('falls back to generic tags for unknown codes', async () => {
     const html = await (await api('/g/zzzzzzz')).text();
-    expect(html).toContain('<meta property="og:title" content="A oneshot game" />');
+    expect(html).toContain('<meta property="og:title" content="A mixtape for you" />');
   });
 });
 

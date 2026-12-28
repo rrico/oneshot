@@ -39,7 +39,7 @@ export function TrackPreviewButton({ track, onRefresh = deezerRefreshTrack }: Tr
 
   if (!track.previewUrl) {
     return (
-      <span className="w-16 text-center text-[11px] text-ink-faint" title="No preview available for this track">
+      <span className="w-16 text-center font-mono text-[11px] text-ink-faint" title="No preview available for this track">
         no preview
       </span>
     );
@@ -67,7 +67,7 @@ export function TrackPreviewButton({ track, onRefresh = deezerRefreshTrack }: Tr
           });
         }
       }}
-      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-edge text-xs text-ink-muted transition-colors hover:border-accent hover:text-accent pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+      className="dot dot-sm cursor-pointer font-sans text-xs hover:bg-hi pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
     >
       <span aria-hidden="true">{isActive ? '■' : '▶'}</span>
     </button>

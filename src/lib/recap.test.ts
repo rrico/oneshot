@@ -21,13 +21,13 @@ describe('recap', () => {
       shareUrl: 'https://example.com/#/play?d=x',
     });
     const lines = text.split('\n');
-    expect(lines[0]).toBe('oneshot — roadtrip rejects 2/3');
+    expect(lines[0]).toBe('mixtape — roadtrip rejects 2/3');
     expect(lines[1]).toBe('1️⃣❌4️⃣🚫');
     expect(lines[2]).toBe('https://example.com/#/play?d=x');
   });
 
   it('omits the title dash when unnamed', () => {
     const text = buildRecapText({ results, shareUrl: 'u' });
-    expect(text.startsWith('oneshot 2/3')).toBe(true);
+    expect(text.startsWith('mixtape 2/3')).toBe(true);
   });
 });

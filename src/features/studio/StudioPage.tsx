@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Brand } from '@/components/ui/Brand';
 import type { Track } from '@/types';
 import { encodePlaylist, MAX_TITLE_LENGTH, MAX_TRACKS } from '@/lib/playlist-codec';
 import { generatePlaylistName } from '@/lib/nameGenerator';
@@ -215,8 +216,8 @@ export function StudioPage() {
       aria-selected={mobileTab === tab}
       onClick={() => setMobileTab(tab)}
       className={cn(
-        'flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors',
-        mobileTab === tab ? 'bg-ink text-surface' : 'text-ink-muted hover:text-ink',
+        'flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[2px] text-sm font-bold transition-colors',
+        mobileTab === tab ? 'bg-ink text-white' : 'text-ink hover:bg-panel-hover',
       )}
     >
       {label}
@@ -225,7 +226,7 @@ export function StudioPage() {
           key={tracks.length}
           className={cn(
             'count-pop rounded-full px-2 py-0.5 text-xs tabular-nums',
-            mobileTab === tab ? 'bg-surface/15' : 'bg-accent/20 text-accent',
+            mobileTab === tab ? 'bg-hi text-ink' : 'bg-marker text-white',
           )}
         >
           {tracks.length}
@@ -241,12 +242,10 @@ export function StudioPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <header className="border-b border-edge">
+    <div className="paper flex min-h-dvh flex-col">
+      <header className="border-b-2 border-ink bg-surface">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
-          <Link to="/" className="shrink-0 text-sm font-bold tracking-tight text-ink-muted hover:text-ink">
-            oneshot
-          </Link>
+          <Brand compact />
           <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
             <input
               ref={titleInputRef}
@@ -254,12 +253,12 @@ export function StudioPage() {
               value={title}
               maxLength={MAX_TITLE_LENGTH}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="Name your game"
-              aria-label="Game name"
+              placeholder="Name your mixtape"
+              aria-label="Mixtape name"
               enterKeyHint="done"
               className={cn(
-                'w-full max-w-sm min-w-0 rounded-lg border bg-transparent px-3 py-1.5 text-center text-base font-medium text-ink placeholder:text-ink-faint focus:border-accent',
-                awaitingTitleConfirm ? 'border-accent/60' : 'border-transparent hover:border-edge',
+                'w-full max-w-sm min-w-0 rounded-[4px] border-2 bg-transparent px-2 py-1 text-center font-marker text-lg text-ink placeholder:font-sans placeholder:text-base placeholder:text-ink-faint',
+                awaitingTitleConfirm ? 'border-marker bg-hi/40' : 'border-dashed border-ink-faint hover:border-ink',
               )}
             />
             {tracks.length > 0 && (
@@ -267,7 +266,7 @@ export function StudioPage() {
                 onClick={suggestName}
                 aria-label="Suggest a name"
                 title="Suggest a name"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-base text-ink-muted hover:bg-panel hover:text-ink"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-base hover:bg-hi"
               >
                 <span aria-hidden="true">🎲</span>
               </button>
@@ -275,17 +274,17 @@ export function StudioPage() {
           </div>
           <div className="flex shrink-0 items-center gap-3">
             {showMyGames && (
-              <Link to="/dashboard" className="hidden text-xs text-ink-muted hover:text-ink sm:inline">
-                My games
+              <Link to="/dashboard" className="hidden text-xs font-bold text-ink underline sm:inline">
+                My mixtapes
               </Link>
             )}
             {tracks.length > 0 && (
-              <button onClick={handleNewPlaylist} className="min-h-9 cursor-pointer text-xs text-ink-muted hover:text-ink">
-                <span className="hidden sm:inline">New playlist</span>
+              <button onClick={handleNewPlaylist} className="min-h-9 cursor-pointer text-xs font-bold text-ink underline">
+                <span className="hidden sm:inline">New mixtape</span>
                 <span className="sm:hidden">New</span>
               </button>
             )}
-            <span className="hidden text-xs text-ink-faint tabular-nums sm:inline">
+            <span className="hidden font-mono text-xs text-ink-muted tabular-nums sm:inline">
               {tracks.length}/{MAX_TRACKS}
             </span>
           </div>
@@ -301,7 +300,7 @@ export function StudioPage() {
         <section
           aria-label="Your playlist"
           className={cn(
-            'min-h-0 min-w-0 flex-col gap-4 overflow-hidden',
+            'min-h-0 min-w-0 flex-col gap-4 overflow-hidden pr-1',
             mobileTab === 'playlist' ? 'flex' : 'hidden lg:flex',
           )}
         >
@@ -315,7 +314,7 @@ export function StudioPage() {
             onCreateLink={handleCreateLink}
             onTestPlay={openTestPlay}
           />
-          <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          <div className="min-h-0 flex-1 overflow-y-auto pr-1 pb-1">
             <PlaylistPane
               tracks={tracks}
               onRemove={removeTrack}
@@ -331,11 +330,11 @@ export function StudioPage() {
       <nav
         role="tablist"
         aria-label="Studio sections"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-edge bg-surface/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-ink bg-surface px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        <div className="mx-auto flex max-w-md gap-2 rounded-2xl border border-edge bg-panel p-1">
+        <div className="card mx-auto flex max-w-md gap-1 p-1">
           {mobileTabButton('search', 'Find songs')}
-          {mobileTabButton('playlist', 'Your game')}
+          {mobileTabButton('playlist', 'Your mixtape')}
         </div>
       </nav>
 
@@ -349,7 +348,7 @@ export function StudioPage() {
                 attempt={testResult.winningAttempt}
               />
               <p className="text-sm text-ink-muted">
-                That's exactly what your friends will play — one round per track.
+                That's exactly what your friends will play: one round per track.
               </p>
               <div className="flex justify-end gap-3">
                 <Button onClick={openTestPlay}>Try another track</Button>

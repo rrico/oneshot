@@ -6,26 +6,23 @@ interface RecapGridProps {
   tracksById: Map<number, Track>;
 }
 
-/** On-screen run recap. Visually mirrors the emoji grid produced by Copy results. */
+/** On-screen run recap, written out like a tape's track list. Mirrors the emoji grid produced by Copy results. */
 export function RecapGrid({ results, tracksById }: RecapGridProps) {
   return (
-    <ol aria-label="Results per track" className="space-y-1.5">
+    <ol aria-label="Results per track" className="rows">
       {results.map((result, index) => {
         const track = tracksById.get(result.trackId);
+        // Don't spoil tracks the player never heard — they may replay.
+        const hidden = result.outcome === 'skipped';
         return (
-          <li
-            key={`${result.trackId}-${index}`}
-            className="flex items-center gap-3 rounded-lg border border-edge/60 bg-panel/60 px-3 py-2"
-          >
-            <span className="w-6 text-right text-xs text-ink-faint tabular-nums">{index + 1}</span>
+          <li key={`${result.trackId}-${index}`} className="flex items-center gap-3 py-2.5">
             <span
               aria-hidden="true"
               className={cn(
-                'flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-sm font-bold tabular-nums',
-                result.outcome === 'won' && 'border-success/60 bg-success/15 text-success',
-                result.outcome === 'lost' && 'border-edge bg-surface text-ink-faint',
-                result.outcome === 'unplayable' && 'border-edge bg-surface text-warn',
-                result.outcome === 'skipped' && 'border-edge bg-surface text-ink-faint',
+                'dot dot-sm tabular-nums',
+                result.outcome === 'won' && 'dot-won',
+                result.outcome === 'lost' && 'dot-miss',
+                (result.outcome === 'unplayable' || result.outcome === 'skipped') && 'dot-mute',
               )}
             >
               {result.outcome === 'won'
@@ -36,20 +33,26 @@ export function RecapGrid({ results, tracksById }: RecapGridProps) {
                     ? '–'
                     : '⊘'}
             </span>
-            {result.outcome === 'skipped' ? (
-              // Don't spoil tracks the player never heard — they may replay.
+            {!hidden && track?.artUrl ? (
+              <img src={track.artUrl} alt="" className="art h-11 w-11" />
+            ) : (
+              <span aria-hidden="true" className="art flex h-11 w-11 items-center justify-center text-ink-faint">
+                {hidden ? '?' : '♪'}
+              </span>
+            )}
+            {hidden ? (
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-ink-faint">Not played</span>
+                <span className="block truncate text-ink-faint">Not played</span>
               </span>
             ) : (
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-ink">{track?.title ?? 'Unknown track'}</span>
-                <span className="block truncate text-xs text-ink-muted">{track?.artist ?? ''}</span>
+                <span className="block truncate font-bold text-ink">{track?.title ?? 'Unknown track'}</span>
+                <span className="block truncate text-[13px] text-ink-muted">{track?.artist ?? ''}</span>
               </span>
             )}
-            <span className="shrink-0 text-xs text-ink-muted">
+            <span className="shrink-0 font-mono text-[13px] text-ink-muted">
               {result.outcome === 'won'
-                ? `attempt ${result.winningAttempt}`
+                ? `try ${result.winningAttempt}`
                 : result.outcome === 'lost'
                   ? 'missed'
                   : result.outcome === 'skipped'

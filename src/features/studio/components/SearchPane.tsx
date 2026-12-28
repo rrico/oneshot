@@ -170,7 +170,7 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
           <button
             onClick={closeDrill}
             aria-label="Back to search"
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-edge text-ink-muted hover:bg-panel hover:text-ink"
+            className="dot cursor-pointer hover:bg-hi"
           >
             ←
           </button>
@@ -178,20 +178,20 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
             <img
               src={drill.pictureUrl}
               alt=""
-              className="h-10 w-10 shrink-0 rounded-full object-cover"
+              className="h-10 w-10 shrink-0 rounded-full border-2 border-ink object-cover"
             />
           ) : (
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-panel text-xl">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-panel text-xl">
               {drill.label.split(' ')[0]}
             </span>
           )}
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-ink">{drill.label}</p>
-            <p className="text-xs text-ink-muted">{drill.sublabel}</p>
+            <p className="truncate font-marker text-lg leading-tight text-ink">{drill.label}</p>
+            <p className="font-mono text-xs text-ink-muted">{drill.sublabel}</p>
           </div>
         </div>
       ) : (
-        <div className="sticky top-0 z-10 mb-4 bg-surface pt-1 pb-2 lg:relative lg:bg-transparent lg:pt-0 lg:pb-0">
+        <div className="sticky top-0 z-10 mb-3 bg-surface px-1 pt-1 pb-2 lg:relative lg:bg-transparent lg:pt-1 lg:pb-1">
           <input
             ref={inputRef}
             type="text"
@@ -200,20 +200,20 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
             }}
-            placeholder="Search songs or artists…"
+            placeholder="Search songs or artists"
             aria-label="Search Deezer for tracks or artists"
             autoFocus={!window.matchMedia?.('(pointer: coarse)').matches}
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="search"
-            className={`w-full rounded-xl border border-edge bg-panel py-3 text-base text-ink placeholder:text-ink-faint focus:border-accent ${query ? 'pl-4 pr-10' : 'px-4'}`}
+            className={`field ${query ? 'pr-11' : ''}`}
           />
           {query && (
             <button
               aria-label="Clear search"
               onClick={() => setQuery('')}
-              className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-sm text-ink-faint hover:bg-panel-hover hover:text-ink"
+              className="absolute top-1/2 right-3 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-ink-muted hover:bg-panel-hover hover:text-ink"
             >
               ✕
             </button>
@@ -222,7 +222,7 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
       )}
 
       {/* Results / browse area */}
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto lg:pr-3">
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 lg:pr-3">
 
         {/* Drill-down track list */}
         {drill && (
@@ -242,41 +242,41 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
             {isLoading && <SkeletonList count={5} />}
             {!isLoading && searchError && <ErrorBanner message={searchError} />}
             {!isLoading && !searchError && trackResults.length === 0 && artistResults.length === 0 && (
-              <p className="px-1 py-3 text-sm text-ink-muted">No matches — try another title or artist.</p>
+              <p className="px-1 py-3 text-sm text-ink-muted">No matches. Try another title or artist.</p>
             )}
             {!isLoading && !searchError && (
               <>
                 {/* Artist suggestions with Browse + Radio actions */}
                 {artistResults.length > 0 && (
-                  <ul className="mb-3 space-y-1.5">
+                  <ul className="rows">
                     {artistResults.map((artist) => (
                       <li
                         key={artist.id}
-                        className="flex items-center gap-3 rounded-xl border border-edge/40 bg-panel/40 px-3 py-2 transition-colors hover:bg-panel"
+                        className="flex items-center gap-3 py-2"
                       >
                         {artist.pictureUrl ? (
-                          <img src={artist.pictureUrl} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                          <img src={artist.pictureUrl} alt="" className="h-10 w-10 shrink-0 rounded-full border-2 border-ink object-cover" />
                         ) : (
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink-faint text-xs">♪</span>
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-panel text-xs text-ink-faint">♪</span>
                         )}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-ink">{artist.name}</span>
-                          <span className="block truncate text-xs text-ink-muted">
+                          <span className="block truncate font-bold text-ink">{artist.name}</span>
+                          <span className="block truncate text-[13px] text-ink-muted">
                             Artist{artist.nbFan > 0 ? ` · ${formatFanCount(artist.nbFan)}` : ''}
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-1.5">
                           <button
                             onClick={() => void openRadioDrill(artist)}
-                            className="min-h-9 cursor-pointer rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink"
+                            className="btn btn-sm"
                           >
                             Radio
                           </button>
                           <button
                             onClick={() => void openArtistDrill(artist)}
-                            className="min-h-9 cursor-pointer rounded-lg border border-edge/60 px-2.5 py-1 text-xs text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink"
+                            className="btn btn-sm"
                           >
-                            Browse →
+                            Browse
                           </button>
                         </span>
                       </li>
@@ -295,23 +295,23 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
             <button
               onClick={() => setGenresOpen((o) => !o)}
               aria-expanded={genresOpen}
-              className="mb-3 flex w-full items-center justify-between rounded-xl border border-edge/60 bg-panel/60 px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:bg-panel hover:text-ink"
+              className="btn mb-4 w-full justify-between"
             >
               <span>Browse by genre</span>
-              <span aria-hidden="true" className={`text-ink-faint transition-transform duration-200 ${genresOpen ? 'rotate-180' : ''}`}>
+              <span aria-hidden="true" className={`transition-transform duration-200 ${genresOpen ? 'rotate-180' : ''}`}>
                 ▾
               </span>
             </button>
             {genresOpen && (
-              <ul className="grid grid-cols-3 gap-2">
+              <ul className="grid grid-cols-3 gap-2.5 pr-1 pb-1">
                 {GENRES.map((genre) => (
                   <li key={genre.id}>
                     <button
                       onClick={() => void openGenreDrill(genre.id, genre.name, genre.emoji)}
-                      className="flex w-full flex-col items-center gap-1 rounded-xl border border-edge/60 bg-panel/60 px-2 py-3 text-center transition-colors hover:bg-panel"
+                      className="card flex w-full cursor-pointer flex-col items-center gap-1 px-2 py-3 text-center shadow-[2px_2px_0_var(--color-ink)] hover:bg-hi/40"
                     >
                       <span className="text-xl leading-none">{genre.emoji}</span>
-                      <span className="text-xs text-ink-muted leading-tight">{genre.name}</span>
+                      <span className="text-xs leading-tight font-bold text-ink">{genre.name}</span>
                     </button>
                   </li>
                 ))}
@@ -326,8 +326,8 @@ export function SearchPane({ onAdd, addedIds }: SearchPaneProps) {
 
 function ErrorBanner({ message }: { message: string }) {
   return (
-    <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-ink-muted">
-      ⚠ {message}
+    <p role="alert" className="card card-flat border-danger px-4 py-3 text-sm text-danger">
+      {message}
     </p>
   );
 }

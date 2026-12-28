@@ -6,6 +6,7 @@ import { buildResultsUrl } from '@/lib/playlist-codec';
 import { getPlayerName, playerIdFor, setPlayedSessionId } from '@/lib/gameStorage';
 import { GameShell } from '@/components/game/GameShell';
 import { RecapGrid } from '@/components/game/RecapGrid';
+import { ScoreFigure } from '@/components/game/ScoreFigure';
 import { Button } from '@/components/ui/Button';
 
 interface RecapViewProps {
@@ -110,17 +111,15 @@ export function RecapView({
   return (
     <GameShell title={playlistTitle} subtitle={subtitle}>
       <div className="space-y-6">
-        <div className="rounded-2xl border border-edge bg-panel p-6 text-center">
-          <p className="text-sm text-ink-muted">Final score</p>
-          <p className="my-1 text-4xl font-bold tabular-nums">
-            <span className="gradient-text">{scoreLine(results)}</span>
-          </p>
-          <p className="text-sm text-ink-muted">
+        <div className="card taped mt-3 rotate-[0.5deg] px-4 py-6 text-center shadow-[4px_4px_0_var(--color-ink)]">
+          <p className="eyebrow">Final score</p>
+          <ScoreFigure score={scoreLine(results)} />
+          <p className="mt-2 text-sm text-ink-muted">
             {won === 0
               ? 'Brutal playlist. Demand a rematch.'
               : firstTries > 0
                 ? `${firstTries} guessed on the first second. Show-off.`
-                : 'Solid run — share your score below.'}
+                : 'Solid run. Share your score below.'}
           </p>
         </div>
 
@@ -133,10 +132,10 @@ export function RecapView({
         )}
 
         {gameCode && (
-          <div className="rounded-2xl border border-edge bg-panel p-4 text-center">
+          <div className="text-center">
             {practice ? (
-              <p className="mb-3 text-xs text-ink-muted">
-                Practice run — your first score is the one on the leaderboard.
+              <p className="mb-3 font-mono text-[13px] text-ink-muted">
+                Practice run. Your first score is the one on the leaderboard.
               </p>
             ) : submitStatus === 'failed' ? (
               <div role="alert" className="mb-3">
@@ -145,40 +144,37 @@ export function RecapView({
               </div>
             ) : null}
             {(practice || submitStatus === 'saved') && (
-              <Link
-                to={`/dashboard/${gameCode}`}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-ink px-6 text-sm font-semibold text-surface transition-colors hover:bg-white sm:w-auto"
-              >
-                See the leaderboard →
+              <Link to={`/dashboard/${gameCode}`} className="btn btn-primary btn-big">
+                See the leaderboard
               </Link>
             )}
             {!practice && submitStatus === 'saving' && (
-              <p className="text-sm text-ink-muted">Saving your score…</p>
+              <p className="font-mono text-sm text-ink-muted">Saving your score…</p>
             )}
           </div>
         )}
 
-        <div className="flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        <div className="grid grid-cols-2 gap-2.5">
           <Button
             variant={gameCode ? 'secondary' : 'primary'}
             onClick={() => void copy('results', buildRecapText({ playlistTitle, results, shareUrl: resultsUrl }))}
           >
-            {copiedKey === 'results' ? '✓ Copied' : 'Copy my score'}
+            {copiedKey === 'results' ? 'Copied' : 'Copy my score'}
           </Button>
           <Button onClick={() => void copy('link', resultsUrl)}>
-            {copiedKey === 'link' ? '✓ Link copied' : gameCode ? 'Copy game link' : 'Copy results link'}
+            {copiedKey === 'link' ? 'Link copied' : gameCode ? 'Copy game link' : 'Copy results link'}
           </Button>
         </div>
-        <p className="text-center text-xs text-ink-faint">
-          Shares your score without spoiling the songs — friends can play from the link.
+        <p className="text-center font-mono text-[13px] text-ink-muted">
+          Shares your score without spoiling the songs. Friends can play from the link.
         </p>
 
-        <div className="flex items-center justify-center gap-6 border-t border-edge pt-5">
-          <button onClick={onPlayAgain} className="min-h-11 cursor-pointer text-sm text-ink-muted hover:text-ink">
+        <div className="flex items-center justify-center gap-6 border-t-2 border-dashed border-ink-muted pt-4">
+          <button onClick={onPlayAgain} className="min-h-11 cursor-pointer text-sm font-bold text-ink underline">
             Play again
           </button>
-          <Link to="/create" className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink">
-            Create your own game →
+          <Link to="/create" className="inline-flex min-h-11 items-center text-sm font-bold text-ink underline">
+            Make your own mixtape
           </Link>
         </div>
       </div>

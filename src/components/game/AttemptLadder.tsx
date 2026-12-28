@@ -7,7 +7,7 @@ interface AttemptLadderProps {
   status: 'playing' | 'won' | 'lost';
 }
 
-/** Six segments for attempts 1-6. State is conveyed by glyph + shape, not color alone (NFR-A2). */
+/** Six pen circles for attempts 1-6. State is conveyed by glyph + shape, not color alone (NFR-A2). */
 export function AttemptLadder({ attemptIndex, status }: AttemptLadderProps) {
   return (
     <div
@@ -19,7 +19,7 @@ export function AttemptLadder({ attemptIndex, status }: AttemptLadderProps) {
             ? `Won on attempt ${attemptIndex + 1}`
             : 'Out of attempts'
       }
-      className="flex items-center justify-center gap-2"
+      className="mx-auto grid max-w-sm grid-cols-6 justify-items-center gap-2"
     >
       {Array.from({ length: MAX_ATTEMPTS }, (_, i) => {
         const used = i < attemptIndex || (status === 'lost' && i === attemptIndex);
@@ -29,11 +29,10 @@ export function AttemptLadder({ attemptIndex, status }: AttemptLadderProps) {
           <span
             key={i}
             className={cn(
-              'flex h-7 w-10 items-center justify-center rounded-md border text-xs font-semibold tabular-nums',
-              used && 'border-edge bg-surface text-ink-faint',
-              won && 'border-success bg-success/15 text-success',
-              current && 'border-accent bg-accent/10 text-accent ring-1 ring-accent/40',
-              !used && !won && !current && 'border-edge bg-panel text-ink-muted',
+              'dot tabular-nums',
+              used && 'dot-miss',
+              won && 'dot-won',
+              current && 'dot-hi scale-110 -rotate-6',
             )}
           >
             {used ? '✕' : won ? '✓' : i + 1}

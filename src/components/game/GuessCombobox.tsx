@@ -32,7 +32,7 @@ export function GuessCombobox({
   isAlreadyGuessed,
   onEmptySpace,
   currentTrack,
-  placeholder = 'Type a song or artist…',
+  placeholder = 'Type a song or artist',
   autoFocus,
   disabled,
 }: GuessComboboxProps) {
@@ -178,10 +178,10 @@ export function GuessCombobox({
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="search"
-        className="w-full rounded-xl border border-edge bg-panel px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-accent disabled:opacity-50 scroll-mt-3"
+        className="field scroll-mt-3"
       />
       {isLoadingSearch && (
-        <span className="absolute top-1/2 right-4 -translate-y-1/2 text-xs text-ink-faint">searching…</span>
+        <span className="absolute top-1/2 right-4 -translate-y-1/2 font-mono text-xs text-ink-faint">searching…</span>
       )}
       {isOpen && (
         <ul
@@ -189,7 +189,7 @@ export function GuessCombobox({
           role="listbox"
           aria-label="Song suggestions"
           style={{ maxHeight: listMaxHeight ?? 288 }}
-          className="absolute z-30 mt-2 w-full overflow-y-auto overscroll-contain rounded-xl border border-edge bg-panel shadow-2xl"
+          className="card absolute z-30 mt-2 w-full divide-y divide-rule overflow-y-auto overscroll-contain"
         >
           {searchFailed ? (
             <li className="px-4 py-3 text-sm text-ink-muted">
@@ -212,20 +212,20 @@ export function GuessCombobox({
                   }}
                   onMouseEnter={() => setHighlighted(index)}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 px-3 py-2.5',
-                    index === highlighted && 'bg-panel-hover',
+                    'flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2',
+                    index === highlighted && 'bg-hi/40',
                   )}
                 >
                   {track.artUrl ? (
-                    <img src={track.artUrl} alt="" className="h-9 w-9 rounded object-cover" />
+                    <img src={track.artUrl} alt="" className="art h-10 w-10" />
                   ) : (
-                    <span className="flex h-9 w-9 items-center justify-center rounded bg-surface text-ink-faint">♪</span>
+                    <span className="art flex h-10 w-10 items-center justify-center text-ink-faint">♪</span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-ink">{track.title}</span>
-                    <span className="block truncate text-xs text-ink-muted">{track.artist}</span>
+                    <span className="block truncate font-bold text-ink">{track.title}</span>
+                    <span className="block truncate text-[13px] text-ink-muted">{track.artist}</span>
                   </span>
-                  {guessed && <span className="shrink-0 text-xs text-ink-faint">already guessed</span>}
+                  {guessed && <span className="shrink-0 font-mono text-xs text-ink-faint">tried</span>}
                 </li>
               );
             })

@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { decodePlaylistParam, decodeResultsParam } from '@/lib/playlist-codec';
 import { scoreLine } from '@/lib/recap';
 import { RecapCells } from '@/components/game/RecapCells';
+import { ScoreFigure } from '@/components/game/ScoreFigure';
+import { Brand } from '@/components/ui/Brand';
 import type { TrackResult } from '@/types';
 
 /**
@@ -24,18 +26,12 @@ export function ResultsPage() {
   if (!decoded.ok || !results || !results.ok) {
     const error = !decoded.ok ? decoded.error : results && !results.ok ? results.error : null;
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-surface p-6">
-        <div className="w-full max-w-md rounded-2xl border border-edge bg-panel p-8 text-center">
-          <p aria-hidden="true" className="mb-3 text-3xl">
-            🔗
-          </p>
-          <h1 className="mb-2 text-lg font-semibold text-ink">{error?.title ?? "This link doesn't work"}</h1>
+      <div className="paper flex min-h-dvh items-center justify-center p-6">
+        <div className="card taped w-full max-w-md p-8 text-center">
+          <h1 className="mb-2 font-marker text-2xl text-ink">{error?.title ?? "This link doesn't work"}</h1>
           {error?.body && <p className="mb-6 text-sm text-ink-muted">{error.body}</p>}
-          <Link
-            to="/create"
-            className="inline-flex min-h-11 items-center rounded-lg border border-edge px-5 text-sm text-ink hover:bg-panel-hover"
-          >
-            Create your own game
+          <Link to="/create" className="btn btn-primary">
+            Make your own mixtape
           </Link>
         </div>
       </div>
@@ -49,39 +45,31 @@ export function ResultsPage() {
   const playUrl = `/play?d=${playlistParam}`;
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-surface p-6">
+    <div className="paper flex min-h-dvh items-center justify-center p-6">
       <main className="w-full max-w-lg text-center">
-        <Link to="/" className="text-sm font-bold tracking-tight text-ink-muted hover:text-ink">
-          oneshot
-        </Link>
-        <h1 className="mt-2 mb-1 truncate text-2xl font-semibold text-ink">
-          {decoded.playlist.title ?? 'A song-guessing game'}
+        <Brand />
+        <h1 className="mt-1 mb-1 line-clamp-2 font-marker text-3xl leading-tight text-ink">
+          <span className="hl">{decoded.playlist.title ?? 'A song-guessing game'}</span>
         </h1>
-        <p className="mb-8 text-sm text-ink-muted">Here's how your friend did</p>
+        <p className="mb-8 font-mono text-sm text-ink-muted">Here's how your friend did</p>
 
-        <div className="mb-8 rounded-2xl border border-edge bg-panel p-8">
-          <p className="mb-1 text-sm text-ink-muted">Their score</p>
-          <p className="mb-6 text-5xl font-bold tabular-nums">
-            <span className="gradient-text">{scoreLine(outcomes)}</span>
-          </p>
+        <div className="card taped mb-8 px-5 py-7">
+          <p className="eyebrow">Their score</p>
+          <div className="mb-6">
+            <ScoreFigure score={scoreLine(outcomes)} />
+          </div>
           <RecapCells outcomes={results.outcomes} />
-          <p className="mt-4 text-xs text-ink-faint">
-            Each square is one song — the number is the attempt they guessed it on.
+          <p className="mt-4 font-mono text-[13px] text-ink-muted">
+            Each circle is one song. The number is the try they got it on.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Link
-            to={playUrl}
-            className="inline-flex min-h-12 items-center rounded-xl bg-ink px-8 text-base font-semibold text-surface transition-colors hover:bg-white"
-          >
-            Play this game
+        <div className="flex flex-col gap-3">
+          <Link to={playUrl} className="btn btn-primary btn-big">
+            Play this mixtape
           </Link>
-          <Link
-            to="/create"
-            className="inline-flex min-h-12 items-center rounded-xl border border-edge px-6 text-base text-ink hover:bg-panel-hover"
-          >
-            Create your own
+          <Link to="/create" className="btn">
+            Make your own
           </Link>
         </div>
       </main>

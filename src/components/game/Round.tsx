@@ -221,15 +221,15 @@ export function Round({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AttemptLadder attemptIndex={round.attemptIndex} status={round.status} />
 
-      <SnippetProgressBar elapsed={clock.elapsed} unlocked={unlocked} />
+      <SnippetProgressBar elapsed={clock.elapsed} unlocked={unlocked} isPlaying={clock.isPlaying} />
 
       {playbackError && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3">
+        <div role="alert" className="card card-flat flex items-center justify-between gap-3 border-danger px-4 py-3">
           <div>
-            <p className="text-sm font-semibold text-ink">⚠ {playbackError.title}</p>
+            <p className="text-sm font-bold text-danger">{playbackError.title}</p>
             {playbackError.body && <p className="text-xs text-ink-muted">{playbackError.body}</p>}
           </div>
           <Button onClick={() => void playSnippet()}>Retry</Button>
@@ -243,45 +243,56 @@ export function Round({
             outcome={round.status === 'won' ? 'won' : 'lost'}
             attempt={round.status === 'won' ? winningAttempt(round) : undefined}
           />
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-stretch gap-2.5">
             <Button
+              variant="primary"
               onClick={togglePlayback}
               disabled={clock.isBuffering}
               aria-label={clock.isPlaying ? 'Pause the clip' : 'Play the clip'}
-              className="w-11 px-0"
+              className="w-[3.25rem] px-0"
             >
               <span aria-hidden="true">{clock.isBuffering ? '…' : clock.isPlaying ? '❚❚' : '▶'}</span>
             </Button>
-            <button
-              ref={nextButtonRef}
-              onClick={handleNext}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-ink px-6 py-2 text-sm font-semibold text-surface transition-colors hover:bg-white"
-            >
+            <button ref={nextButtonRef} onClick={handleNext} className="btn btn-accent flex-1">
               {nextLabel}
             </button>
-            {onFinishEarly && <Button onClick={handleEndGame}>End game</Button>}
+            {onFinishEarly && (
+              <Button variant="ghost" onClick={handleEndGame} className="w-full sm:w-auto">
+                End game
+              </Button>
+            )}
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2.5 pb-2">
             <Button
               variant="primary"
               onClick={togglePlayback}
               disabled={clock.isBuffering}
               aria-label={clock.isPlaying ? 'Pause' : `Play ${unlocked}-second snippet`}
+              className="min-h-[3.125rem] flex-[1_1_9.5rem]"
             >
               <span aria-hidden="true">{clock.isBuffering ? '…' : clock.isPlaying ? '❚❚' : '▶'}</span>
-              {clock.isBuffering ? 'Buffering' : clock.isPlaying ? 'Pause' : `Play ${unlocked}s snippet`}
+              {clock.isBuffering ? 'Buffering' : clock.isPlaying ? 'Pause' : `Play ${unlocked}s clip`}
             </Button>
             {nextUnlockDelta !== null ? (
-              <Button onClick={handleSkip} aria-label={`Hear ${nextUnlockDelta} more seconds (costs one attempt)`}>
-                Hear more (+{nextUnlockDelta}s)
+              <Button
+                onClick={handleSkip}
+                aria-label={`Hear ${nextUnlockDelta} more seconds (costs one attempt)`}
+                className="min-h-[3.125rem] flex-[1_1_8rem]"
+              >
+                Hear more +{nextUnlockDelta}s
               </Button>
             ) : (
-              <Button onClick={handleSkip}>Give up</Button>
+              <Button onClick={handleSkip} className="min-h-[3.125rem] flex-[1_1_8rem]">
+                Give up
+              </Button>
             )}
           </div>
+          <p aria-hidden="true" className="pt-1 text-[13px] font-bold text-ink">
+            Your guess
+          </p>
           <GuessCombobox
             onSelect={handleGuess}
             isAlreadyGuessed={(candidate) => alreadyGuessed(round, candidate)}
@@ -289,8 +300,8 @@ export function Round({
             currentTrack={track}
             autoFocus={autoFocusGuess}
           />
-          <p className="text-xs text-ink-faint">
-            {MAX_ATTEMPTS - round.attemptIndex} attempt{MAX_ATTEMPTS - round.attemptIndex === 1 ? '' : 's'} left
+          <p className="font-mono text-[13px] text-ink-muted">
+            {MAX_ATTEMPTS - round.attemptIndex} {MAX_ATTEMPTS - round.attemptIndex === 1 ? 'try' : 'tries'} left
           </p>
           <MissedGuessesList guesses={round.missedGuesses} answer={track} />
         </div>

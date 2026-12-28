@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Brand } from '@/components/ui/Brand';
 import { Button } from '@/components/ui/Button';
 import { getPlayedSessionId, loadStoredGames, resultsTokenFor, saveStoredGame, setPlayedSessionId } from '@/lib/gameStorage';
 
@@ -55,7 +56,7 @@ function pct(n: number): string {
 }
 
 function SkeletonRow() {
-  return <div className="h-14 animate-pulse rounded-xl bg-panel" />;
+  return <div className="h-14 animate-pulse rounded-[4px] border-2 border-dashed border-ink-faint/50 bg-panel/70" />;
 }
 
 export function DashboardResultsPage() {
@@ -126,18 +127,18 @@ export function DashboardResultsPage() {
 
   if (error === '403') {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-surface p-6">
-        <div className="w-full max-w-md rounded-2xl border border-edge bg-panel p-8 text-center">
-          <p className="mb-2 text-lg font-semibold text-ink">Results are locked</p>
+      <div className="paper flex min-h-dvh items-center justify-center p-6">
+        <div className="card taped w-full max-w-md p-8 text-center">
+          <p className="mb-2 font-marker text-2xl text-ink">Results are locked</p>
           <p className="mb-6 text-sm text-ink-muted">
             You need to complete the game to view these results.
           </p>
           {code && (
             <Link
               to={`/g/${code}`}
-              className="inline-flex min-h-11 items-center rounded-lg bg-ink px-6 text-sm font-semibold text-surface transition-colors hover:bg-white"
+              className="btn btn-primary"
             >
-              Play the game →
+              Play the mixtape
             </Link>
           )}
         </div>
@@ -147,12 +148,12 @@ export function DashboardResultsPage() {
 
   if (error === '404') {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-surface p-6">
-        <div className="w-full max-w-md rounded-2xl border border-edge bg-panel p-8 text-center">
-          <p className="mb-2 text-lg font-semibold text-ink">Game not found</p>
-          <p className="mb-6 text-sm text-ink-muted">This game has expired or the link is invalid.</p>
-          <Link to="/create" className="text-sm text-accent hover:underline">
-            Create a new game →
+      <div className="paper flex min-h-dvh items-center justify-center p-6">
+        <div className="card taped w-full max-w-md p-8 text-center">
+          <p className="mb-2 font-marker text-2xl text-ink">Mixtape not found</p>
+          <p className="mb-6 text-sm text-ink-muted">This mixtape has expired or the link is invalid.</p>
+          <Link to="/create" className="btn btn-primary">
+            Make a new mixtape
           </Link>
         </div>
       </div>
@@ -161,9 +162,9 @@ export function DashboardResultsPage() {
 
   if (error) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-surface p-6">
-        <div className="w-full max-w-md rounded-2xl border border-edge bg-panel p-8 text-center">
-          <p className="mb-2 text-lg font-semibold text-ink">Something went wrong</p>
+      <div className="paper flex min-h-dvh items-center justify-center p-6">
+        <div className="card taped w-full max-w-md p-8 text-center">
+          <p className="mb-2 font-marker text-2xl text-ink">Something went wrong</p>
           <p className="mb-6 text-sm text-ink-muted">Couldn't load results. Check your connection and try again.</p>
           <Button onClick={() => window.location.reload()}>Retry</Button>
         </div>
@@ -172,57 +173,53 @@ export function DashboardResultsPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <header className="border-b border-edge">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link to="/" className="shrink-0 text-sm font-bold tracking-tight text-ink-muted hover:text-ink">
-            oneshot
-          </Link>
+    <div className="paper flex min-h-dvh flex-col">
+      <main className="mx-auto w-full max-w-2xl flex-1 space-y-6 px-4 py-4 sm:px-6 sm:py-8">
+        <header>
+          <div className="flex items-center justify-between gap-4">
+            <Brand />
+            {data?.viewer === 'player' ? (
+              <Link to={`/g/${code}`} className="shrink-0 text-sm font-bold text-ink underline">
+                Back to game
+              </Link>
+            ) : (
+              <Link to="/dashboard" className="shrink-0 text-sm font-bold text-ink underline">
+                My mixtapes
+              </Link>
+            )}
+          </div>
           {data && (
-            <p className="min-w-0 truncate text-sm font-semibold text-ink">{data.gameTitle ?? 'Untitled game'}</p>
+            <>
+              <h1 className="mt-0.5 line-clamp-2 origin-left -rotate-1 font-marker text-[28px] leading-[1.15] text-ink sm:text-4xl">
+                <span className="hl">{data.gameTitle ?? 'Untitled mixtape'}</span>
+              </h1>
+              <p className="mt-1 flex flex-wrap gap-x-3 font-mono text-sm text-ink-muted">
+                <span>
+                  Leaderboard · {data.trackCount} track{data.trackCount === 1 ? '' : 's'}
+                </span>
+                {data.expiresAt && <span>Available until {formatDate(data.expiresAt)}</span>}
+              </p>
+            </>
           )}
-          {data?.viewer === 'player' ? (
-            <Link to={`/g/${code}`} className="shrink-0 text-xs text-ink-muted hover:text-ink">
-              Back to game
-            </Link>
-          ) : (
-            <Link to="/dashboard" className="shrink-0 text-xs text-ink-muted hover:text-ink">
-              My games
-            </Link>
-          )}
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6 sm:px-6">
         {!data ? (
-          <>
-            <div className="space-y-3">
-              {Array.from({ length: 5 }, (_, i) => <SkeletonRow key={i} />)}
-            </div>
-          </>
+          <div className="space-y-3">
+            {Array.from({ length: 5 }, (_, i) => (
+              <SkeletonRow key={i} />
+            ))}
+          </div>
         ) : (
           <>
-            {/* Header */}
-            <div className="rounded-2xl border border-edge bg-panel p-5">
-              <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm text-ink-muted">
-                <span>
-                  {data.trackCount} track{data.trackCount === 1 ? '' : 's'}
-                </span>
-                {data.expiresAt && (
-                  <span className="text-xs text-ink-faint">Available until {formatDate(data.expiresAt)}</span>
-                )}
-              </p>
-            </div>
-
             {/* Hero stats */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-edge bg-panel p-5 text-center">
-                <p className="mb-1 text-xs text-ink-muted">Total plays</p>
-                <p className="text-3xl font-bold tabular-nums text-ink">{data.totalPlays}</p>
+            <div className="grid grid-cols-2 gap-4 pr-1">
+              <div className="card -rotate-1 p-4 text-center">
+                <p className="eyebrow">Plays</p>
+                <p className="font-marker text-5xl leading-tight text-ink tabular-nums">{data.totalPlays}</p>
               </div>
-              <div className="rounded-2xl border border-edge bg-panel p-5 text-center">
-                <p className="mb-1 text-xs text-ink-muted">Average score</p>
-                <p className="text-3xl font-bold tabular-nums text-ink">
+              <div className="card rotate-1 p-4 text-center">
+                <p className="eyebrow">Average score</p>
+                <p className="font-marker text-5xl leading-tight text-marker tabular-nums">
                   {data.totalPlays > 0 ? pct(data.avgScore) : '—'}
                 </p>
               </div>
@@ -230,93 +227,103 @@ export function DashboardResultsPage() {
 
             {/* Leaderboard */}
             {data.leaderboard.length > 0 && (
-              <div className="rounded-2xl border border-edge bg-panel p-5">
-                <h2 className="mb-1 text-sm font-semibold text-ink">Leaderboard</h2>
-                <p className="mb-3 text-xs text-ink-faint">
-                  Most songs wins. Ties go to whoever needed fewer tries (a first-try guess is worth 6 points).
+              <section>
+                <p className="eyebrow">
+                  {data.leaderboard.length} player{data.leaderboard.length === 1 ? '' : 's'}
                 </p>
-                <ol className="divide-y divide-edge">
+                <h2 className="mt-1 mb-2 font-marker text-2xl text-ink">
+                  <span className="hl">Who knows their music?</span>
+                </h2>
+                <ol className="rows">
                   {data.leaderboard.map((entry, i) => (
                     <li
                       key={i}
-                      className={`flex items-center gap-3 py-2.5 ${entry.isYou ? '-mx-2 rounded-lg bg-accent/10 px-2' : ''}`}
+                      className={`flex items-center gap-3 px-1 py-2.5 ${
+                        entry.isYou ? 'bg-[linear-gradient(transparent_12%,var(--color-hi)_12%_88%,transparent_88%)]' : ''
+                      }`}
                     >
-                      <span className="w-7 shrink-0 text-center text-sm tabular-nums text-ink-muted">
-                        {i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}
+                      <span
+                        className={`w-8 shrink-0 text-center font-marker tabular-nums ${
+                          i === 0 ? 'text-[26px] text-marker' : 'text-xl text-ink'
+                        }`}
+                      >
+                        {i + 1}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-sm text-ink">
-                        {entry.name ?? <span className="text-ink-muted">Anonymous</span>}
-                        {entry.isYou && <span className="ml-2 text-xs font-semibold text-accent">You</span>}
+                      <span className="flex min-w-0 flex-1 items-center gap-2 font-bold text-ink">
+                        <span className="truncate">
+                          {entry.name ?? <span className="font-normal text-ink-muted">Anonymous</span>}
+                        </span>
+                        {entry.isYou && (
+                          <span className="shrink-0 rounded-full bg-ink px-2 py-0.5 text-[11px] tracking-wider text-white uppercase">
+                            You
+                          </span>
+                        )}
                       </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-sm font-semibold tabular-nums text-ink">
+                      <span className="shrink-0 text-right font-mono">
+                        <span className="block font-bold tabular-nums text-ink">
                           {entry.wonTracks}/{data.trackCount}
                         </span>
-                        <span className="block text-xs tabular-nums text-ink-faint">{entry.points} pts</span>
+                        <span className="block text-[13px] tabular-nums text-ink-muted">{entry.points} pts</span>
                       </span>
                     </li>
                   ))}
                 </ol>
-              </div>
+                <p className="mt-3 font-mono text-[13px] text-ink-muted">
+                  Most songs wins. Ties go to whoever needed fewer tries (a first-try guess is worth 6 points).
+                </p>
+              </section>
             )}
 
             {/* Per-track breakdown */}
             {data.perTrack.length > 0 && (
-              <div className="rounded-2xl border border-edge bg-panel p-5">
-                <h2 className="mb-3 text-sm font-semibold text-ink">
-                  Track breakdown
-                  <span className="ml-2 text-xs font-normal text-ink-faint">hardest first</span>
-                </h2>
-                <ul className="divide-y divide-edge">
+              <section>
+                <p className="eyebrow">Hardest first</p>
+                <h2 className="mt-1 mb-2 font-marker text-2xl text-ink">Track by track</h2>
+                <ul className="rows">
                   {data.perTrack.map((track) => (
-                    <li key={track.trackId} className="flex items-center gap-3 py-3">
+                    <li key={track.trackId} className="flex items-center gap-3 px-1 py-2.5">
                       {track.artUrl ? (
-                        <img
-                          src={track.artUrl}
-                          alt=""
-                          className="h-10 w-10 shrink-0 rounded-lg object-cover"
-                        />
+                        <img src={track.artUrl} alt="" className="art h-11 w-11" />
                       ) : (
-                        <div className="h-10 w-10 shrink-0 rounded-lg bg-surface" />
+                        <span className="art flex h-11 w-11 items-center justify-center text-ink-faint">♪</span>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-ink">
-                          {track.title ?? `Track ${track.trackId}`}
-                        </p>
-                        <p className="truncate text-xs text-ink-muted">{track.artist ?? ''}</p>
+                        <p className="truncate font-bold text-ink">{track.title ?? `Track ${track.trackId}`}</p>
+                        <p className="truncate text-[13px] text-ink-muted">{track.artist ?? ''}</p>
                       </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-sm tabular-nums text-ink">
+                      <div className="shrink-0 text-right font-mono">
+                        <p className="font-bold tabular-nums text-ink">
                           {track.winRate !== null ? pct(track.winRate) : '—'}
                         </p>
-                        <p className="text-xs text-ink-faint">
-                          {track.avgAttemptsUsed !== null
-                            ? `${track.avgAttemptsUsed.toFixed(1)} avg tries`
-                            : ''}
+                        <p className="text-[13px] text-ink-muted">
+                          {track.avgAttemptsUsed !== null ? `${track.avgAttemptsUsed.toFixed(1)} avg tries` : ''}
                         </p>
                       </div>
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             )}
 
             {/* Zero plays state */}
             {data.totalPlays === 0 && (
-              <div className="rounded-2xl border border-edge bg-panel p-8 text-center">
-                <p className="mb-1 font-semibold text-ink">No plays yet</p>
-                <p className="mb-4 text-sm text-ink-muted">Share your link to get started.</p>
+              <div className="rounded-[4px] border-2 border-dashed border-ink-muted p-8 text-center">
+                <p className="mb-1 font-marker text-xl text-ink">No plays yet</p>
+                <p className="text-sm text-ink-muted">Share your link to get started.</p>
               </div>
             )}
 
             {/* Share section */}
-            <div className="rounded-2xl border border-edge bg-panel p-5">
-              <p className="mb-2 text-sm font-semibold text-ink">Share with more friends →</p>
-              <p className="mb-3 min-w-0 truncate rounded-lg bg-surface px-3 py-2 text-xs text-ink-muted" title={playerUrl}>
+            <div className="card mr-1 p-4">
+              <p className="mb-2 font-bold text-ink">Share with more friends</p>
+              <p
+                className="mb-3 min-w-0 truncate rounded-[2px] bg-hi/50 px-3 py-2 font-mono text-xs text-ink"
+                title={playerUrl}
+              >
                 {playerUrl}
               </p>
-              <Button onClick={() => void copyPlayerLink()} className="w-full">
-                {copied ? '✓ Copied!' : 'Copy player link'}
+              <Button variant="primary" onClick={() => void copyPlayerLink()} className="w-full">
+                {copied ? 'Copied!' : 'Copy player link'}
               </Button>
             </div>
           </>

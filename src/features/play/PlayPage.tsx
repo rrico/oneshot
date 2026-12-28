@@ -34,13 +34,9 @@ type PlayPhase =
   | { kind: 'recap' };
 
 const STEPS = [
-  { icon: '▶', title: 'Listen', body: 'Each track starts as a 1-second clip.' },
-  { icon: '🔍', title: 'Guess the song', body: 'Search by title or artist and pick a match.' },
-  {
-    icon: '🔓',
-    title: 'Stuck? Hear more',
-    body: 'Wrong guesses and "Hear more" unlock longer clips — you get 6 tries per track.',
-  },
+  { dot: '', title: 'Listen', body: 'Every track starts as one second of audio.' },
+  { dot: 'dot-hi', title: 'Guess', body: 'Search by title or artist and pick a match.' },
+  { dot: 'dot-red', title: 'Stuck? Hear more', body: 'Six tries a track. Each one unlocks a longer clip.' },
 ];
 
 export function PlayPage() {
@@ -149,7 +145,7 @@ export function PlayPage() {
           if (alive()) {
             setPhase({
               kind: 'bad-link',
-              error: appError('Game not found', 'This game link is invalid or has expired.', 'copy-link'),
+              error: appError('Mixtape not found', 'This link is invalid or has expired.', 'copy-link'),
             });
           }
         });
@@ -245,18 +241,12 @@ export function PlayPage() {
 
   if (phase.kind === 'bad-link') {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-surface p-6">
-        <div className="w-full max-w-md rounded-2xl border border-edge bg-panel p-8 text-center">
-          <p aria-hidden="true" className="mb-3 text-3xl">
-            🔗
-          </p>
-          <h1 className="mb-2 text-lg font-semibold text-ink">{phase.error.title}</h1>
+      <div className="paper flex min-h-dvh items-center justify-center p-6">
+        <div className="card taped w-full max-w-md p-8 text-center">
+          <h1 className="mb-2 font-marker text-2xl text-ink">{phase.error.title}</h1>
           {phase.error.body && <p className="mb-6 text-sm text-ink-muted">{phase.error.body}</p>}
-          <Link
-            to="/create"
-            className="inline-flex min-h-11 items-center rounded-lg border border-edge px-5 text-sm text-ink hover:bg-panel-hover"
-          >
-            Create your own playlist
+          <Link to="/create" className="btn btn-primary">
+            Make your own mixtape
           </Link>
         </div>
       </div>
@@ -266,13 +256,13 @@ export function PlayPage() {
   if (phase.kind === 'empty') {
     return (
       <GameShell title={playlistTitle}>
-        <div className="rounded-2xl border border-edge bg-panel p-8 text-center">
-          <h2 className="mb-2 font-semibold text-ink">This game has no tracks</h2>
+        <div className="card p-8 text-center">
+          <h2 className="mb-2 font-marker text-xl text-ink">This tape is blank</h2>
           <p className="mb-6 text-sm text-ink-muted">
-            The link is valid but the playlist is empty. Ask the creator to add songs and reshare.
+            The link works but there are no songs on it. Ask whoever made it to add some and share it again.
           </p>
-          <Link to="/create" className="text-sm text-accent hover:underline">
-            Or create your own →
+          <Link to="/create" className="text-sm font-bold text-accent underline">
+            Or make your own
           </Link>
         </div>
       </GameShell>
@@ -282,23 +272,23 @@ export function PlayPage() {
   if (phase.kind === 'ready') {
     const playCountLabel =
       phase.playCount && phase.playCount > 0
-        ? `${phase.playCount} ${phase.playCount === 1 ? 'person has' : 'people have'} played this game`
+        ? `${phase.playCount} ${phase.playCount === 1 ? 'friend has' : 'friends have'} played`
         : null;
     const subtitle = `${total} track${total === 1 ? '' : 's'}`;
 
     if (saved && saved.results.length < total) {
       return (
         <GameShell title={playlistTitle} subtitle={subtitle}>
-          <div className="rounded-2xl border border-edge bg-panel p-6 text-center sm:p-8">
-            <p className="text-sm font-semibold tracking-wide text-accent uppercase">Welcome back</p>
-            <h2 className="mt-2 mb-2 text-2xl font-semibold text-ink">Pick up where you left off</h2>
+          <div className="card taped mt-3 p-6 text-center sm:p-8">
+            <p className="eyebrow">Welcome back</p>
+            <h2 className="mt-2 mb-2 font-marker text-2xl text-ink">Pick up where you left off</h2>
             <p className="mb-6 text-sm text-ink-muted">
               You're on track {saved.results.length + 1} of {total}. Your guesses so far are saved.
             </p>
-            <Button variant="primary" onClick={resume} className="w-full sm:w-auto sm:min-w-48">
+            <Button variant="primary" onClick={resume} className="btn-big">
               Resume game
             </Button>
-            <p className="mt-3 text-xs text-ink-faint">Turn your sound on 🔊</p>
+            <p className="mt-3 font-mono text-[13px] text-ink-muted">Sound on.</p>
           </div>
         </GameShell>
       );
@@ -307,22 +297,19 @@ export function PlayPage() {
     if (alreadyPlayed && code) {
       return (
         <GameShell title={playlistTitle} subtitle={subtitle}>
-          <div className="rounded-2xl border border-edge bg-panel p-6 text-center sm:p-8">
-            <p className="text-sm font-semibold tracking-wide text-accent uppercase">Already played</p>
-            <h2 className="mt-2 mb-2 text-2xl font-semibold text-ink">Your score is on the board</h2>
+          <div className="card taped mt-3 p-6 text-center sm:p-8">
+            <p className="eyebrow">Already played</p>
+            <h2 className="mt-2 mb-2 font-marker text-2xl text-ink">Your score is on the board</h2>
             <p className="mb-6 text-sm text-ink-muted">
               See how you stack up, or play again for fun — your first score is the one that counts.
             </p>
             <div className="flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              <Link
-                to={`/dashboard/${code}`}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-ink px-6 text-sm font-semibold text-surface transition-colors hover:bg-white"
-              >
+              <Link to={`/dashboard/${code}`} className="btn btn-primary">
                 See the leaderboard
               </Link>
               <Button onClick={() => startFresh(true)}>Play again for fun</Button>
             </div>
-            {playCountLabel && <p className="mt-4 text-xs text-ink-faint">{playCountLabel}</p>}
+            {playCountLabel && <p className="mt-4 font-mono text-[13px] text-ink-muted">{playCountLabel}</p>}
           </div>
         </GameShell>
       );
@@ -330,25 +317,20 @@ export function PlayPage() {
 
     return (
       <GameShell title={playlistTitle} subtitle={subtitle}>
-        <div className="rounded-2xl border border-edge bg-panel p-6 sm:p-8">
-          <p className="text-center text-sm font-semibold tracking-wide text-accent uppercase">
-            You've been challenged
-          </p>
-          <h2 className="mt-2 mb-6 text-center text-2xl font-semibold text-ink sm:mb-8">
-            Guess each song from a tiny snippet
+        <div className="space-y-5">
+          <p className="eyebrow">Someone made you a mixtape</p>
+          <h2 className="font-marker text-[28px] leading-[1.2] text-ink sm:text-4xl">
+            <span className="hl">Name each song from a one-second clip</span>
           </h2>
 
-          <ol className="mx-auto mb-6 max-w-md space-y-4 sm:mb-8 sm:space-y-5">
+          <ol className="space-y-3">
             {STEPS.map((step, i) => (
-              <li key={i} className="flex items-start gap-4">
-                <span
-                  aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-edge bg-surface text-base"
-                >
-                  {step.icon}
+              <li key={i} className="flex items-start gap-3">
+                <span aria-hidden="true" className={`dot dot-sm -rotate-6 ${step.dot}`}>
+                  {i + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-ink">{step.title}</span>
+                  <span className="block font-bold text-ink">{step.title}</span>
                   <span className="block text-sm text-ink-muted">{step.body}</span>
                 </span>
               </li>
@@ -356,32 +338,33 @@ export function PlayPage() {
           </ol>
 
           <form
-            className="mx-auto max-w-md text-center"
+            className="space-y-2"
             onSubmit={(event) => {
               event.preventDefault();
               startFresh(false);
             }}
           >
             {code && (
-              <label className="mb-4 block text-left">
-                <span className="mb-1.5 block text-sm font-medium text-ink">Your name</span>
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] font-bold text-ink">Your name</span>
                 <input
                   type="text"
                   value={name}
                   maxLength={MAX_NAME_LENGTH}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="Shown on the leaderboard (optional)"
+                  placeholder="Shown on the leaderboard"
                   autoComplete="nickname"
                   enterKeyHint="go"
-                  className="w-full rounded-xl border border-edge bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-accent"
+                  className="field"
                 />
               </label>
             )}
-            <Button type="submit" variant="primary" className="w-full sm:w-auto sm:min-w-48">
+            <Button type="submit" variant="primary" className="btn-big">
               Start playing
             </Button>
-            <p className="mt-3 text-xs text-ink-faint">Turn your sound on 🔊</p>
-            {playCountLabel && <p className="mt-2 text-xs text-ink-faint">{playCountLabel}</p>}
+            <p className="font-mono text-[13px] text-ink-muted">
+              {playCountLabel ? `${playCountLabel}. ` : ''}Sound on.
+            </p>
           </form>
         </div>
       </GameShell>
@@ -391,8 +374,8 @@ export function PlayPage() {
   if (phase.kind === 'unplayable-notice') {
     return (
       <GameShell title={playlistTitle} subtitle={`Track ${phase.index + 1} of ${total}`}>
-        <div className="space-y-6 rounded-2xl border border-edge bg-panel p-8 text-center">
-          <p aria-hidden="true" className="text-3xl">
+        <div className="card space-y-6 p-8 text-center">
+          <p aria-hidden="true" className="font-marker text-3xl text-ink-faint">
             ⊘
           </p>
           <p className="text-ink-muted">
@@ -465,9 +448,9 @@ function LoadingRows({ label }: { label: string }) {
   return (
     <div className="space-y-3" aria-label={label}>
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="h-14 animate-pulse rounded-xl bg-panel" />
+        <div key={i} className="h-14 animate-pulse rounded-[4px] border-2 border-dashed border-ink-faint/50 bg-panel/70" />
       ))}
-      <p className="text-center text-sm text-ink-muted">{label}</p>
+      <p className="text-center font-mono text-sm text-ink-muted">{label}</p>
     </div>
   );
 }
