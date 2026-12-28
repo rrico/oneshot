@@ -1,84 +1,41 @@
-import type { Track } from '@/types';
-import { MAX_TITLE_LENGTH } from '@/lib/playlist-codec';
-
 /**
- * Suggested names for a game. Players see the name before they start, so a
- * mixed playlist never gets a name built from its songs or artists (that would
- * give answers away). Only a playlist that is plainly *about* one or two
- * artists is named after them.
+ * Default mixtape names: `adjective-animal-verb`, e.g. `sleepy-otter-dances`.
+ *
+ * Players see the name before they start, so it is random and never derived
+ * from the playlist. Names don't need to be unique: games are identified by
+ * their link code. Words are at most 7 letters to fit a phone header.
  */
 
-/** Names for a playlist dominated by one artist. */
-const SINGLE_ARTIST: Array<(artist: string) => string> = [
-  (a) => `How Well Do You Know ${a}?`,
-  (a) => `The ${a} Test`,
-  (a) => `Name That ${a} Song`,
-  (a) => `${a} in One Second`,
-  (a) => `${a} Superfan Quiz`,
-  (a) => `Only Real ${a} Fans`,
-];
+export const ADJECTIVES = [
+  'amazing', 'bold', 'bouncy', 'brave', 'breezy', 'bright', 'bubbly', 'busy', 'calm', 'cheeky',
+  'chill', 'clever', 'cool', 'cosmic', 'cozy', 'curious', 'daring', 'dizzy', 'dreamy', 'eager',
+  'elegant', 'epic', 'fancy', 'festive', 'fluffy', 'funky', 'funny', 'fuzzy', 'gentle', 'giddy',
+  'goofy', 'groovy', 'happy', 'jazzy', 'jolly', 'keen', 'kind', 'lively', 'lucky', 'magical',
+  'mellow', 'mighty', 'modest', 'nifty', 'noble', 'playful', 'proud', 'quirky', 'serene', 'shiny',
+  'silly', 'sleepy', 'sneaky', 'snazzy', 'sunny', 'sweet', 'swift', 'upbeat', 'witty', 'zesty',
+] as const;
 
-/** Names for a playlist split between two artists. */
-const TWO_ARTISTS: Array<(a: string, b: string) => string> = [
-  (a, b) => `${a} vs ${b}`,
-  (a, b) => `${a} or ${b}?`,
-  (a, b) => `${a} × ${b}`,
-  (a, b) => `The ${a} & ${b} Showdown`,
-];
+export const ANIMALS = [
+  'alpaca', 'badger', 'bat', 'bear', 'beaver', 'bison', 'camel', 'cat', 'cheetah', 'corgi',
+  'cow', 'crab', 'crane', 'dingo', 'dolphin', 'donkey', 'duck', 'falcon', 'ferret', 'fox',
+  'frog', 'gecko', 'giraffe', 'goat', 'goose', 'hamster', 'hare', 'hyena', 'heron', 'hippo',
+  'ibex', 'jaguar', 'koala', 'lemur', 'llama', 'lobster', 'lynx', 'meerkat', 'mole', 'moose',
+  'narwhal', 'newt', 'ocelot', 'octopus', 'otter', 'owl', 'panda', 'parrot', 'pelican', 'penguin',
+  'puffin', 'rabbit', 'raccoon', 'seal', 'sloth', 'squid', 'tiger', 'turtle', 'walrus', 'wombat',
+] as const;
 
-/** Spoiler-free names for everything else. `n` is the track count. */
-const MIXED: Array<(n: number) => string> = [
-  () => 'One-Second Wonders',
-  () => 'The Aux Cord Test',
-  () => 'Intro Roulette',
-  (n) => `${n} Songs, One Second Each`,
-  () => 'Name That Tune',
-  () => 'Press Play and Panic',
-  () => 'Blink and You Miss It',
-  () => 'The First-Note Challenge',
-  (n) => `${n}-Track Throwdown`,
-  () => 'Guess the Banger',
-  () => 'Needle Drop',
-  () => 'Know It in One',
-];
+export const VERBS = [
+  'bakes', 'boogies', 'bounces', 'builds', 'cheers', 'chases', 'claps', 'climbs', 'cooks', 'dances',
+  'dashes', 'dozes', 'dives', 'doodles', 'dreams', 'drifts', 'drums', 'flips', 'floats', 'gallops',
+  'giggles', 'glides', 'grins', 'grooves', 'hops', 'hums', 'jams', 'jogs', 'juggles', 'jumps',
+  'laughs', 'leaps', 'lounges', 'marches', 'mingles', 'moshes', 'naps', 'paints', 'parades', 'plays',
+  'prances', 'races', 'roams', 'rolls', 'sails', 'shakes', 'sings', 'skates', 'skips', 'sleeps',
+  'slides', 'snacks', 'snores', 'spins', 'struts', 'surfs', 'sways', 'swims', 'twirls', 'waves',
+] as const;
 
-function rankArtists(tracks: Track[]): Array<[artist: string, count: number]> {
-  const counts = new Map<string, number>();
-  for (const track of tracks) {
-    const artist = track.artist.trim();
-    if (artist) counts.set(artist, (counts.get(artist) ?? 0) + 1);
-  }
-  // Map preserves insertion order, so ties keep playlist order.
-  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-}
+const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 
-/**
- * Every suggestion for this playlist, best first. Stable for a given playlist
- * so a re-render never changes the name under the user.
- */
-export function playlistNameCandidates(tracks: Track[]): string[] {
-  const n = tracks.length;
-  const artists = rankArtists(tracks);
-  const candidates: string[] = [];
-
-  if (n >= 1 && artists.length >= 1 && artists[0][1] === n) {
-    // Artist names are used exactly as the catalog writes them (ABBA, a-ha, AC/DC).
-    candidates.push(...SINGLE_ARTIST.map((name) => name(artists[0][0])));
-  } else if (n >= 4 && artists.length >= 2 && artists[1][1] >= 2 && (artists[0][1] + artists[1][1]) / n >= 0.7) {
-    candidates.push(...TWO_ARTISTS.map((name) => name(artists[0][0], artists[1][0])));
-  }
-
-  // Start the generic names at a playlist-dependent offset so different games
-  // don't all get the same first suggestion.
-  const seed = tracks.reduce((sum, t) => (sum + t.id) % 9973, n);
-  const generic = MIXED.map((name) => name(n)).filter((name) => n > 1 || !/^\d/.test(name));
-  for (let i = 0; i < generic.length; i++) candidates.push(generic[(seed + i) % generic.length]);
-
-  return candidates.filter((name) => name.length <= MAX_TITLE_LENGTH);
-}
-
-/** The `variant`-th suggestion (wrapping), so a "shuffle" button can cycle through them. */
-export function generatePlaylistName(tracks: Track[], variant = 0): string {
-  const candidates = playlistNameCandidates(tracks);
-  return candidates[((variant % candidates.length) + candidates.length) % candidates.length];
+/** A random name on every call. */
+export function generateMixtapeName(): string {
+  return `${pick(ADJECTIVES)}-${pick(ANIMALS)}-${pick(VERBS)}`;
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Brand } from '@/components/ui/Brand';
 import type { Track } from '@/types';
 import { encodePlaylist, MAX_TITLE_LENGTH, MAX_TRACKS } from '@/lib/playlist-codec';
-import { generatePlaylistName } from '@/lib/nameGenerator';
+import { generateMixtapeName } from '@/lib/nameGenerator';
 import { saveStoredGame, hasStoredGames } from '@/lib/gameStorage';
 import { audioEngine } from '@/lib/audio/engine';
 import { deezerRefreshTrack } from '@/lib/deezer';
@@ -44,7 +44,7 @@ function loadDraft(): { title: string; tracks: Track[] } {
 }
 
 export function StudioPage() {
-  const [title, setTitle] = useState(() => loadDraft().title);
+  const [title, setTitle] = useState(() => loadDraft().title.trim() || generateMixtapeName());
   const [tracks, setTracks] = useState<Track[]>(() => loadDraft().tracks);
   const [testTrack, setTestTrack] = useState<Track | null>(null);
   const [testResult, setTestResult] = useState<TrackResult | null>(null);
@@ -55,8 +55,6 @@ export function StudioPage() {
   const [shareSnapshot, setShareSnapshot] = useState<string>('');
   const [awaitingTitleConfirm, setAwaitingTitleConfirm] = useState(false);
   const [showMyGames, setShowMyGames] = useState(false);
-  /** Which suggested name the shuffle button is on. */
-  const [nameVariant, setNameVariant] = useState(0);
   /** Phones show one pane at a time; large screens show both. */
   const [mobileTab, setMobileTab] = useState<'search' | 'playlist'>(() => (loadDraft().tracks.length > 0 ? 'playlist' : 'search'));
 
@@ -79,7 +77,7 @@ export function StudioPage() {
   }, [title, tracks]);
 
   const handleNewPlaylist = () => {
-    setTitle('');
+    setTitle(generateMixtapeName());
     setTracks([]);
     setAwaitingTitleConfirm(false);
     try {
@@ -116,9 +114,9 @@ export function StudioPage() {
       return `${window.location.origin}/g/${shareCode}`;
     }
 
-    // If no title and not yet awaiting confirmation: inject a generated name and prompt
+    // If the title was cleared and not yet awaiting confirmation: inject a generated name and prompt
     if (title.trim() === '' && !awaitingTitleConfirm) {
-      setTitle(generatePlaylistName(tracks, nameVariant));
+      setTitle(generateMixtapeName());
       setAwaitingTitleConfirm(true);
       // Scroll title input into view and focus it
       setTimeout(() => {
@@ -169,13 +167,9 @@ export function StudioPage() {
       setShareStatus('error');
       return null;
     }
-  }, [shareStatus, shareSnapshot, shareCode, currentSnapshot, title, tracks, awaitingTitleConfirm, nameVariant]);
+  }, [shareStatus, shareSnapshot, shareCode, currentSnapshot, title, tracks, awaitingTitleConfirm]);
 
-  const suggestName = () => {
-    const next = title.trim() === '' ? nameVariant : nameVariant + 1;
-    setNameVariant(next);
-    setTitle(generatePlaylistName(tracks, next));
-  };
+  const suggestName = () => setTitle(generateMixtapeName());
 
   const addTrack = (track: Track) => {
     if (tracks.length >= MAX_TRACKS || addedIds.has(track.id)) return;
@@ -261,16 +255,14 @@ export function StudioPage() {
                 awaitingTitleConfirm ? 'border-marker bg-hi/40' : 'border-dashed border-ink-faint hover:border-ink',
               )}
             />
-            {tracks.length > 0 && (
-              <button
-                onClick={suggestName}
-                aria-label="Suggest a name"
-                title="Suggest a name"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-base hover:bg-hi"
-              >
-                <span aria-hidden="true">🎲</span>
-              </button>
-            )}
+            <button
+              onClick={suggestName}
+              aria-label="Suggest a name"
+              title="Suggest a name"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-base hover:bg-hi"
+            >
+              <span aria-hidden="true">🎲</span>
+            </button>
           </div>
           <div className="flex shrink-0 items-center gap-3">
             {showMyGames && (

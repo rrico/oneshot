@@ -1,58 +1,30 @@
-import { describe, expect, it } from 'vitest';
-import type { Track } from '@/types';
-import { generatePlaylistName, playlistNameCandidates } from './nameGenerator';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ADJECTIVES, ANIMALS, VERBS, generateMixtapeName } from './nameGenerator';
 
-let nextId = 1;
-const track = (artist: string, title = 'Some Song'): Track => ({
-  id: nextId++,
-  title,
-  artist,
-  album: '',
-  artUrl: '',
-  previewUrl: 'https://p',
-  durationSec: 200,
-});
+afterEach(() => vi.restoreAllMocks());
 
-describe('generatePlaylistName', () => {
-  it('names a single-artist playlist after the artist, keeping their own capitalisation', () => {
-    const tracks = [track('a-ha'), track('a-ha'), track('a-ha')];
-    expect(generatePlaylistName(tracks)).toBe('How Well Do You Know a-ha?');
-    expect(generatePlaylistName([track('ABBA')])).toContain('ABBA');
-    expect(generatePlaylistName([track('AC/DC'), track('AC/DC')], 1)).toBe('The AC/DC Test');
-  });
-
-  it('uses both full names for a two-artist playlist', () => {
-    const tracks = [track('Fleetwood Mac'), track('Fleetwood Mac'), track('The Rolling Stones'), track('The Rolling Stones')];
-    expect(generatePlaylistName(tracks)).toBe('Fleetwood Mac vs The Rolling Stones');
-  });
-
-  it('never leaks song titles or artists for a mixed playlist', () => {
-    const tracks = [track('Dua Lipa', 'Levitating'), track('Toto', 'Africa'), track('Blur', 'Song 2'), track('a-ha', 'Take On Me')];
-    for (const name of playlistNameCandidates(tracks)) {
-      for (const t of tracks) {
-        expect(name).not.toContain(t.artist);
-        expect(name.toLowerCase()).not.toContain(t.title.toLowerCase());
-      }
+describe('generateMixtapeName', () => {
+  it('follows adjective-animal-verb', () => {
+    for (let i = 0; i < 200; i++) {
+      const parts = generateMixtapeName().split('-');
+      expect(parts).toHaveLength(3);
+      expect(ADJECTIVES).toContain(parts[0]);
+      expect(ANIMALS).toContain(parts[1]);
+      expect(VERBS).toContain(parts[2]);
     }
   });
 
-  it('does not treat one repeat artist as a head-to-head', () => {
-    const tracks = [track('Queen'), track('Queen'), track('Queen'), track('Lorde')];
-    expect(generatePlaylistName(tracks)).not.toContain('Queen');
+  it('stays in range at both ends of Math.random', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    expect(generateMixtapeName()).toBe(`${ADJECTIVES[0]}-${ANIMALS[0]}-${VERBS[0]}`);
+    vi.spyOn(Math, 'random').mockReturnValue(1 - Number.EPSILON);
+    expect(generateMixtapeName()).toBe(`${ADJECTIVES.at(-1)}-${ANIMALS.at(-1)}-${VERBS.at(-1)}`);
   });
 
-  it('is stable for a playlist and cycles through distinct suggestions', () => {
-    const tracks = [track('A'), track('B'), track('C')];
-    const all = playlistNameCandidates(tracks);
-    expect(new Set(all).size).toBe(all.length);
-    expect(all.length).toBeGreaterThan(5);
-    expect(generatePlaylistName(tracks)).toBe(generatePlaylistName(tracks));
-    expect(generatePlaylistName(tracks, 1)).not.toBe(generatePlaylistName(tracks, 0));
-    expect(generatePlaylistName(tracks, all.length)).toBe(generatePlaylistName(tracks, 0));
-  });
-
-  it('avoids count-based names for a single track and always returns something', () => {
-    expect(playlistNameCandidates([track('A')]).some((n) => /^1[ -]/.test(n))).toBe(false);
-    expect(generatePlaylistName([])).toBeTruthy();
+  it('has unique, lowercase words short enough for a phone header', () => {
+    for (const words of [ADJECTIVES, ANIMALS, VERBS] as const) {
+      expect(new Set<string>(words).size).toBe(words.length);
+      for (const word of words) expect(word).toMatch(/^[a-z]{2,7}$/);
+    }
   });
 });
