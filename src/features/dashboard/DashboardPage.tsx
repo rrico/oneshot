@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Brand } from '@/components/ui/Brand';
 import { loadStoredGames, type StoredGame } from '@/lib/gameStorage';
 import { Button } from '@/components/ui/Button';
 
@@ -38,16 +39,16 @@ function GameCard({ data }: { data: GameCardData }) {
   const isExpired = status === 'expired' || days === 0;
   const isWarning = !isExpired && days <= 10;
   const playerUrl = `${window.location.origin}/g/${game.code}`;
-  const resultsUrl = `/dashboard/${game.code}?token=${game.creatorToken}`;
+  const resultsUrl = `/dashboard/${game.code}`; // the creator token is read from this device's storage
 
   return (
-    <div className={`rounded-2xl border p-5 ${isExpired ? 'border-edge opacity-60' : 'border-edge bg-panel'}`}>
+    <div className={isExpired ? 'rounded-[4px] border-2 border-dashed border-ink-faint p-4 opacity-70' : 'card p-4'}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-ink">
-            {game.title || 'Untitled game'}
+          <p className="truncate font-marker text-xl leading-tight text-ink">
+            {game.title || 'Untitled mixtape'}
           </p>
-          <p className="mt-0.5 text-xs text-ink-muted">
+          <p className="mt-0.5 font-mono text-[13px] text-ink-muted">
             {game.trackCount} track{game.trackCount === 1 ? '' : 's'} · {formatDate(game.createdAt)}
           </p>
         </div>
@@ -55,11 +56,11 @@ function GameCard({ data }: { data: GameCardData }) {
           {status === 'loading' ? (
             <p className="text-sm text-ink-faint tabular-nums">—</p>
           ) : isExpired ? (
-            <p className="text-xs text-ink-faint">Expired</p>
+            <p className="font-mono text-xs text-ink-faint">Expired</p>
           ) : (
-            <p className="text-sm font-semibold tabular-nums text-ink">
+            <p className="font-marker text-2xl leading-none tabular-nums text-marker">
               {playCount ?? 0}
-              <span className="ml-1 text-xs font-normal text-ink-muted">
+              <span className="ml-1 font-mono text-xs text-ink-muted">
                 {playCount === 1 ? 'play' : 'plays'}
               </span>
             </p>
@@ -68,23 +69,23 @@ function GameCard({ data }: { data: GameCardData }) {
       </div>
 
       {isWarning && !isExpired && (
-        <p className="mt-2 text-xs text-amber-500">Expires in {days} day{days === 1 ? '' : 's'}</p>
+        <p className="mt-2 font-mono text-xs font-bold text-warn">Expires in {days} day{days === 1 ? '' : 's'}</p>
       )}
       {isExpired && (
-        <p className="mt-2 text-xs text-ink-faint">Results unavailable</p>
+        <p className="mt-2 font-mono text-xs text-ink-faint">Results unavailable</p>
       )}
 
       {!isExpired && (
         <div className="mt-4 flex items-center gap-2">
           <Link
             to={resultsUrl}
-            className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border border-edge px-4 text-sm text-ink hover:bg-panel-hover"
+            className="btn btn-primary btn-sm flex-1"
           >
             View results
           </Link>
           <button
             onClick={() => nativeShare(playerUrl)}
-            className="inline-flex min-h-9 items-center rounded-lg border border-edge px-4 text-sm text-ink hover:bg-panel-hover"
+            className="btn btn-sm"
           >
             Share
           </button>
@@ -155,26 +156,26 @@ export function DashboardPage() {
   }, [games, sort, search]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <header className="border-b border-edge">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-4">
-          <Link to="/" className="text-sm font-bold tracking-tight text-ink-muted hover:text-ink">
-            oneshot
-          </Link>
-          <h1 className="text-sm font-semibold text-ink">My games</h1>
-          <Link to="/create" className="text-xs text-ink-muted hover:text-ink">
-            New game
+    <div className="paper flex min-h-dvh flex-col">
+      <header className="mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6 sm:pt-8">
+        <div className="flex items-center justify-between gap-4">
+          <Brand />
+          <Link to="/create" className="btn btn-primary btn-sm">
+            New mixtape
           </Link>
         </div>
+        <h1 className="mt-1 origin-left -rotate-1 font-marker text-[28px] leading-[1.15] text-ink sm:text-4xl">
+          <span className="hl">My mixtapes</span>
+        </h1>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-6">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-5 sm:px-6">
         {games.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
-            <p className="mb-2 text-lg font-semibold text-ink">No games yet</p>
-            <p className="mb-6 text-sm text-ink-muted">Create your first game and share it with friends.</p>
+            <p className="mb-2 font-marker text-2xl text-ink">No mixtapes yet</p>
+            <p className="mb-6 text-sm text-ink-muted">Make your first one and share it with friends.</p>
             <Link to="/create">
-              <Button variant="primary">Create a game</Button>
+              <Button variant="primary">Make a mixtape</Button>
             </Link>
           </div>
         ) : (
@@ -184,19 +185,16 @@ export function DashboardPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search games…"
-                className="flex-1 rounded-lg border border-edge bg-panel px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+                placeholder="Search your mixtapes"
+                className="field flex-1"
               />
               <div className="flex gap-2">
                 {(['newest', 'oldest', 'az'] as SortKey[]).map((key) => (
                   <button
                     key={key}
                     onClick={() => setSort(key)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
-                      sort === key
-                        ? 'border-accent bg-accent text-surface'
-                        : 'border-edge bg-panel text-ink-muted hover:text-ink'
-                    }`}
+                    aria-pressed={sort === key}
+                    className={`btn btn-sm ${sort === key ? 'btn-primary' : ''}`}
                   >
                     {key === 'newest' ? 'Newest' : key === 'oldest' ? 'Oldest' : 'A–Z'}
                   </button>
@@ -205,9 +203,9 @@ export function DashboardPage() {
             </div>
 
             {filtered.length === 0 ? (
-              <p className="py-12 text-center text-sm text-ink-muted">No games match your search.</p>
+              <p className="py-12 text-center text-sm text-ink-muted">No mixtapes match your search.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4 pr-1 pb-2">
                 {filtered.map((game) => (
                   <GameCard key={game.code} data={cardData.get(game.code) ?? { game, status: 'loading', playCount: null }} />
                 ))}

@@ -1,13 +1,14 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'accent' | 'ghost' | 'danger';
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-ink text-surface font-semibold hover:bg-white disabled:hover:bg-ink',
-  secondary: 'border border-edge bg-panel text-ink hover:bg-panel-hover',
-  ghost: 'text-ink-muted hover:text-ink hover:bg-panel',
-  danger: 'border border-edge bg-panel text-danger hover:bg-panel-hover',
+  primary: 'btn-primary',
+  secondary: '',
+  accent: 'btn-accent',
+  ghost: 'btn-ghost',
+  danger: 'btn-danger',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -15,15 +16,5 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = 'secondary', className, type = 'button', ...rest }: ButtonProps) {
-  return (
-    <button
-      type={type}
-      className={cn(
-        'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45',
-        variantClasses[variant],
-        className,
-      )}
-      {...rest}
-    />
-  );
+  return <button type={type} className={cn('btn', variantClasses[variant], className)} {...rest} />;
 }

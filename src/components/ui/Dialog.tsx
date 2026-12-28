@@ -29,7 +29,7 @@ export function Dialog({ title, onClose, children, wide }: DialogProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -40,11 +40,11 @@ export function Dialog({ title, onClose, children, wide }: DialogProps) {
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`max-h-[85vh] w-full ${wide ? 'max-w-2xl' : 'max-w-md'} overflow-y-auto rounded-2xl border border-edge bg-panel p-6 shadow-2xl`}
+        className={`max-h-[85vh] w-full ${wide ? 'max-w-2xl' : 'max-w-md'} overflow-y-auto card p-5 sm:p-6`}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <Button variant="ghost" aria-label="Close dialog" onClick={onClose} className="min-h-9 px-2">
+          <h2 className="font-marker text-xl">{title}</h2>
+          <Button variant="ghost" aria-label="Close dialog" onClick={onClose} className="btn-sm">
             ✕
           </Button>
         </div>

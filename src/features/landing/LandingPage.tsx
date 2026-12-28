@@ -5,7 +5,7 @@ import { hasStoredGames } from '@/lib/gameStorage';
 const steps = [
   {
     title: 'Build',
-    body: 'Search for songs, preview them, and put your playlist together.',
+    body: 'Search for songs, preview them, and put your mixtape together.',
   },
   {
     title: 'Share',
@@ -13,7 +13,7 @@ const steps = [
   },
   {
     title: 'Guess',
-    body: 'Friends get six tries per song as longer clips unlock — then share their score back.',
+    body: 'Friends get six tries a song as longer clips unlock, then land on your leaderboard.',
   },
 ];
 
@@ -25,39 +25,42 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-        <h1 className="mb-4 text-5xl font-bold tracking-tight">
-          <span className="gradient-text">oneshot</span>
+    <div className="paper flex min-h-dvh flex-col">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-12 sm:px-6 sm:py-16">
+        <p className="font-mono text-xs tracking-widest text-ink-muted uppercase">Side A · a song-guessing game</p>
+        <h1 className="mt-2 mb-5 origin-left -rotate-2 font-marker text-6xl leading-none text-ink sm:text-8xl">
+          <span className="hl">mixtape</span>
         </h1>
-        <p className="mb-10 max-w-xl text-lg text-ink-muted">
-          Turn your playlist into a guessing game. Your friends hear one second of each song — can
-          they name the whole set?
+        <p className="mb-8 max-w-xl text-lg text-ink-muted">
+          Make a mixtape for your friends. They hear one second of each song. Can they name the whole tape?
         </p>
-        <Link
-          to="/create"
-          className="mb-4 inline-flex min-h-12 items-center rounded-xl bg-ink px-8 text-base font-semibold text-surface transition-colors hover:bg-white"
-        >
-          Create a playlist
+        <Link to="/create" className="btn btn-primary btn-big sm:w-auto sm:self-start sm:px-10">
+          Make a mixtape
         </Link>
-        {showMyGames && (
-          <Link to="/dashboard" className="mb-12 text-sm text-ink-muted hover:text-ink">
-            Made one before? View your games →
+        {showMyGames ? (
+          <Link to="/dashboard" className="mt-4 mb-10 self-start text-sm font-bold text-ink underline">
+            Made one before? See your mixtapes
           </Link>
+        ) : (
+          <div className="mb-10" />
         )}
-        {!showMyGames && <div className="mb-12" />}
 
-        <div className="grid w-full gap-4 text-left sm:grid-cols-3">
+        <ol className="grid w-full gap-4 sm:grid-cols-3">
           {steps.map((step, index) => (
-            <div key={step.title} className="rounded-2xl border border-edge bg-panel p-5">
-              <p className="mb-1 text-xs font-bold text-ink-faint tabular-nums">{index + 1}</p>
-              <h2 className="mb-1.5 font-semibold text-ink">{step.title}</h2>
+            <li key={step.title} className="card p-4">
+              <span
+                aria-hidden="true"
+                className={`dot dot-sm mb-2 -rotate-6 ${index === 1 ? 'dot-hi' : index === 2 ? 'dot-red' : ''}`}
+              >
+                {index + 1}
+              </span>
+              <h2 className="mb-1 font-marker text-xl text-ink">{step.title}</h2>
               <p className="text-sm leading-relaxed text-ink-muted">{step.body}</p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </main>
-      <footer className="px-6 py-6 text-center text-xs text-ink-faint">Music previews by Deezer.</footer>
+      <footer className="px-4 py-6 font-mono text-xs text-ink-muted sm:px-6">Music previews by Deezer.</footer>
     </div>
   );
 }

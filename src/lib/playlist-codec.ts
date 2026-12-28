@@ -61,7 +61,7 @@ export function decodePlaylistParam(param: string | null | undefined): DecodeRes
 
   const [version, titlePart, idPart] = parts;
   if (version !== VERSION) {
-    return badLink('This link was made with a newer version of oneshot. Ask the creator for a fresh link.');
+    return badLink('This link was made with a newer version of mixtape. Ask whoever made it for a fresh link.');
   }
 
   let title: string | undefined;

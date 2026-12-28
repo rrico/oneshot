@@ -28,5 +28,5 @@ export function buildRecapText(options: {
   const { playlistTitle, results, shareUrl } = options;
   const name = playlistTitle ? ` \u2014 ${playlistTitle}` : '';
   const grid = results.map(resultCell).join('');
-  return `oneshot${name} ${scoreLine(results)}\n${grid}\n${shareUrl}`;
+  return `mixtape${name} ${scoreLine(results)}\n${grid}\n${shareUrl}`;
 }

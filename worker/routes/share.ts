@@ -13,7 +13,7 @@ export const share = createApp().get('/:code', async (c) => {
   const code = c.req.param('code');
   const origin = new URL(c.req.url).origin;
 
-  let title = 'A oneshot game';
+  let title = 'A mixtape for you';
   let trackCount = 0;
   let ogImage = `${origin}/api/og?title=${encodeURIComponent(title)}`;
 
@@ -28,7 +28,7 @@ export const share = createApp().get('/:code', async (c) => {
 
   const description = `${trackCount} track${trackCount === 1 ? '' : 's'} · Guess each song from a 1-second clip`;
   const tags: Array<[attr: 'property' | 'name', key: string, value: string]> = [
-    ['property', 'og:site_name', 'oneshot'],
+    ['property', 'og:site_name', 'mixtape'],
     ['property', 'og:title', title],
     ['property', 'og:description', description],
     ['property', 'og:image', ogImage],

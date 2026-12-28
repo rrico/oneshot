@@ -10,18 +10,22 @@ interface MissedGuessesListProps {
 export function MissedGuessesList({ guesses, answer }: MissedGuessesListProps) {
   if (guesses.length === 0) return null;
   return (
-    <ul aria-label="Wrong guesses this round" className="max-h-44 space-y-1.5 overflow-y-auto">
+    <ul aria-label="Wrong guesses this round" className="rows max-h-52 overflow-y-auto">
       {guesses.map((guess, index) => (
-        <li
-          key={`${guess.id}-${index}`}
-          className="flex items-center gap-3 rounded-lg border border-edge/60 bg-panel/60 px-3 py-2 text-sm"
-        >
-          <span aria-hidden="true" className="text-ink-faint">
+        <li key={`${guess.id}-${index}`} className="flex items-center gap-3 py-2 text-sm">
+          <span aria-hidden="true" className="w-4 text-center font-bold text-accent">
             ✕
           </span>
-          <span className="truncate text-ink-muted">
-            <span className="text-ink/80">{highlightSharedWords(guess.title, answer.title)}</span>
-            <span className="text-ink-faint"> — {highlightSharedWords(guess.artist, answer.artist)}</span>
+          {guess.artUrl ? (
+            <img src={guess.artUrl} alt="" className="art h-9 w-9 opacity-80" />
+          ) : (
+            <span className="art flex h-9 w-9 items-center justify-center text-ink-faint">♪</span>
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-ink">{highlightSharedWords(guess.title, answer.title)}</span>
+            <span className="block truncate text-[13px] text-ink-muted">
+              {highlightSharedWords(guess.artist, answer.artist)}
+            </span>
           </span>
         </li>
       ))}

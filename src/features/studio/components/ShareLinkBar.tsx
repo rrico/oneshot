@@ -34,7 +34,7 @@ export function ShareLinkBar({
 
   const creatorUrl =
     shareCode && creatorToken
-      ? `${window.location.origin}/dashboard/${shareCode}?token=${creatorToken}`
+      ? `${window.location.origin}/dashboard/${shareCode}#token=${creatorToken}` // fragment: never sent to the server
       : null;
 
   const copyText = async (key: CopyKey, text: string) => {
@@ -86,18 +86,18 @@ export function ShareLinkBar({
       : awaitingTitleConfirm
         ? 'Confirm & share'
         : copiedKey === 'player'
-          ? '✓ Copied!'
-          : 'Share game';
+          ? 'Copied!'
+          : 'Share mixtape';
 
   return (
-    <div className="shrink-0 rounded-2xl border border-edge bg-panel p-4">
+    <div className="card shrink-0 p-4">
       {trackCount === 0 ? (
-        <p className="text-center text-sm text-ink-muted">Add songs to get your game link.</p>
+        <p className="text-center text-sm text-ink-muted">Add songs to get your link.</p>
       ) : (
         <>
           {shortUrl && (
             <p
-              className="mb-3 min-w-0 truncate rounded-lg bg-surface px-3 py-2 text-xs text-ink-muted"
+              className="mb-3 min-w-0 truncate rounded-[2px] bg-hi/50 px-3 py-2 font-mono text-xs text-ink"
               title={shortUrl}
             >
               {shortUrl}
@@ -105,7 +105,7 @@ export function ShareLinkBar({
           )}
           {awaitingTitleConfirm && (
             <p className="mb-3 text-xs text-ink-muted">
-              We've suggested a name above — edit it or confirm to share.
+              We've suggested a name above. Edit it or confirm to share.
             </p>
           )}
           {shareStatus === 'error' && (
@@ -115,7 +115,7 @@ export function ShareLinkBar({
           )}
           {copyFailed && (
             <p role="alert" className="mb-3 text-xs text-danger">
-              Couldn't share — copy the link above manually.
+              Couldn't share. Copy the link above manually.
             </p>
           )}
           <div className="flex items-center gap-3">
@@ -131,26 +131,26 @@ export function ShareLinkBar({
           </div>
 
           {creatorUrl && (
-            <div className="mt-4 rounded-xl border border-edge bg-surface p-3">
-              <p className="mb-1 text-xs font-medium text-ink-muted">Your results link — save this.</p>
-              <p className="mb-2 min-w-0 truncate text-xs text-ink-faint" title={creatorUrl}>
+            <div className="mt-4 rounded-[4px] border-2 border-dashed border-ink-muted bg-surface p-3">
+              <p className="mb-1 text-[13px] font-bold text-ink">Your results link. Save this.</p>
+              <p className="mb-2 min-w-0 truncate font-mono text-xs text-ink-muted" title={creatorUrl}>
                 {creatorUrl}
               </p>
               <Button
                 onClick={() => void handleCopyCreator()}
-                className="w-full text-xs"
+                className="btn-sm w-full"
               >
-                {copiedKey === 'creator' ? '✓ Copied!' : 'Copy results link'}
+                {copiedKey === 'creator' ? 'Copied!' : 'Copy results link'}
               </Button>
               <p className="mt-2 text-xs text-ink-faint">
-                This link gives access to results. Keep it — we can't recover it.
+                This link gives access to results. Keep it; we can't recover it.
               </p>
             </div>
           )}
         </>
       )}
       {trackCount > 0 && (
-        <p className="mt-3 text-center text-xs text-ink-faint">
+        <p className="mt-3 text-center font-mono text-xs text-ink-muted">
           {trackCount} track{trackCount === 1 ? '' : 's'} · Anyone with the link can play.
         </p>
       )}

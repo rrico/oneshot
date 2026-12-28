@@ -1,6 +1,6 @@
 import { createApp } from '../app';
-import { countPlays, getGame, hasPlay, listPlays, now, upsertPlay } from '../lib/db';
-import { aggregateResults, scorePlay } from '../lib/results';
+import { countPlays, getGame, hasPlay, insertPlay, listPlays, now } from '../lib/db';
+import { aggregateResults, isValidRun, scorePlay } from '../lib/results';
 import { CodeParam, ResultsQuery, SubmitResultsBody } from '../lib/schemas';
 import { validate } from '../lib/validate';
 
@@ -20,28 +20,40 @@ export const results = createApp()
     validate('json', SubmitResultsBody, 'Invalid results body'),
     async (c) => {
       const { code } = c.req.valid('param');
-      const { sessionId, perTrack } = c.req.valid('json');
+      const { sessionId, name, perTrack } = c.req.valid('json');
 
       const game = await getGame(c.env.DB, code);
       if (!game) return c.json({ error: 'Game not found' }, 404);
+
+      if (!isValidRun(game, perTrack)) return c.json({ error: 'Results do not match this game' }, 400);
 
       // At the cap, report success so the player's flow is unaffected.
       if ((await countPlays(c.env.DB, code)) >= MAX_RESULTS && !(await hasPlay(c.env.DB, code, sessionId))) {
         return c.json({ ok: true });
       }
 
-      await upsertPlay(c.env.DB, code, { sessionId, completedAt: now(), perTrack, ...scorePlay(perTrack) });
-      return c.json({ ok: true });
+      // First finished run per player counts; replays are accepted but ignored.
+      const recorded = await insertPlay(c.env.DB, code, {
+        sessionId,
+        name: name ?? null,
+        completedAt: now(),
+        perTrack,
+        ...scorePlay(perTrack),
+      });
+      return c.json({ ok: true, recorded });
     },
   )
-  // GET /api/games/:code/results?token= — dashboard, for the creator or a player who finished
+  // GET /api/games/:code/results — dashboard and leaderboard, for the creator or a player who
+  // finished. The token (creator token or player session id) goes in `Authorization: Bearer`.
   .get(
     '/:code/results',
     validate('param', CodeParam, 'Invalid code'),
     validate('query', ResultsQuery, 'Invalid query'),
     async (c) => {
       const { code } = c.req.valid('param');
-      const token = c.req.valid('query').token ?? '';
+      const query = c.req.valid('query');
+      const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') ?? '')?.[1];
+      const token = bearer ?? query.token ?? '';
 
       const game = await getGame(c.env.DB, code);
       if (!game) return c.json({ error: 'Game not found' }, 404);
@@ -50,6 +62,9 @@ export const results = createApp()
       const isPlayer = !isCreator && token.length > 0 && (await hasPlay(c.env.DB, code, token));
       if (!isCreator && !isPlayer) return c.json({ error: 'Complete the game to view results.' }, 403);
 
-      return c.json(aggregateResults(game, await listPlays(c.env.DB, code)));
+      const viewer = { role: isCreator ? ('creator' as const) : ('player' as const), sessionId: isCreator ? query.me : token };
+      return c.json(aggregateResults(game, await listPlays(c.env.DB, code), viewer), 200, {
+        'Cache-Control': 'private, no-store',
+      });
     },
   );

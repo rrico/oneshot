@@ -11,27 +11,27 @@ interface TrackListProps {
 export function TrackList({ tracks, addedIds, onAdd }: TrackListProps) {
   if (tracks.length === 0) return null;
   return (
-    <ul className="space-y-2">
+    <ul className="rows">
       {tracks.map((track) => {
         const added = addedIds.has(track.id);
         const addable = !added && track.previewUrl !== '';
         return (
           <li
             key={track.id}
-            className={`group flex items-center gap-3 rounded-xl border border-edge/60 bg-panel/60 px-3 py-2 transition-opacity hover:bg-panel ${added ? 'opacity-60' : ''}`}
+            className={`group flex items-center gap-3 py-2 transition-opacity ${added ? 'opacity-60' : ''}`}
           >
             {track.artUrl ? (
-              <img src={track.artUrl} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
+              <img src={track.artUrl} alt="" className="art h-11 w-11" />
             ) : (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-surface text-ink-faint">♪</span>
+              <span className="art flex h-11 w-11 items-center justify-center text-ink-faint">♪</span>
             )}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm text-ink">{track.title}</span>
-              <span className="block truncate text-xs text-ink-muted">
+              <span className="block truncate font-bold text-ink">{track.title}</span>
+              <span className="block truncate text-[13px] text-ink-muted">
                 {track.artist} · {formatTime(track.durationSec)}
               </span>
             </span>
-            <span className="flex shrink-0 items-center gap-1">
+            <span className="flex shrink-0 items-center gap-1.5">
               <TrackPreviewButton track={track} />
               <button
                 disabled={!addable}
@@ -44,10 +44,8 @@ export function TrackList({ tracks, addedIds, onAdd }: TrackListProps) {
                       ? 'No preview — cannot be guessed'
                       : undefined
                 }
-                className={`flex h-9 w-9 items-center justify-center rounded-full border text-base transition-colors ${
-                  added
-                    ? 'cursor-default border-success/60 text-success'
-                    : 'cursor-pointer border-edge text-ink-muted hover:border-success hover:text-success disabled:cursor-not-allowed disabled:opacity-40'
+                className={`dot dot-sm font-sans text-lg font-bold ${
+                  added ? 'dot-won cursor-default' : 'cursor-pointer hover:bg-hi disabled:cursor-not-allowed disabled:opacity-40'
                 }`}
               >
                 <span aria-hidden="true">{added ? '✓' : '+'}</span>
@@ -62,9 +60,9 @@ export function TrackList({ tracks, addedIds, onAdd }: TrackListProps) {
 
 export function SkeletonList({ count }: { count: number }) {
   return (
-    <ul className="space-y-2" aria-label="Loading">
+    <ul className="space-y-2.5" aria-label="Loading">
       {Array.from({ length: count }, (_, i) => (
-        <li key={i} className="h-14 animate-pulse rounded-xl bg-panel" />
+        <li key={i} className="h-14 animate-pulse rounded-[4px] border-2 border-dashed border-ink-faint/50 bg-panel/70" />
       ))}
     </ul>
   );

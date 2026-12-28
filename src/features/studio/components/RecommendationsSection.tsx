@@ -37,8 +37,8 @@ export function RecommendationsSection({ playlistTracks, addedIds, onAdd }: Reco
   if (playlistTracks.length === 0) return null;
 
   return (
-    <div className="border-t border-edge/40 pt-4">
-      <p className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-faint">
+    <div className="mt-5">
+      <p className="eyebrow mb-1">
         Recommended
       </p>
       {loading && <SkeletonList count={3} />}

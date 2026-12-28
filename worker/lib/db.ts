@@ -16,6 +16,7 @@ export type Game = {
 
 export type Play = {
   sessionId: string;
+  name: string | null;
   completedAt: number;
   score: number;
   wonTracks: number;
@@ -35,6 +36,7 @@ type GameRow = {
 
 type PlayRow = {
   session_id: string;
+  name: string | null;
   completed_at: number;
   score: number;
   won_tracks: number;
@@ -54,6 +56,7 @@ const toGame = (r: GameRow): Game => ({
 
 const toPlay = (r: PlayRow): Play => ({
   sessionId: r.session_id,
+  name: r.name,
   completedAt: r.completed_at,
   score: r.score,
   wonTracks: r.won_tracks,
@@ -111,29 +114,30 @@ export async function countPlays(db: D1Database, code: string): Promise<number> 
   return (await countPlaysStmt(db, code).first<{ n: number }>())?.n ?? 0;
 }
 
-/** Insert or replace a player's result for a game (one row per session). */
-export async function upsertPlay(db: D1Database, code: string, play: Play): Promise<void> {
-  await db
+/**
+ * Record a player's result for a game. The first finished run per session is the
+ * one that counts: replays never overwrite it. Returns false if one already existed.
+ */
+export async function insertPlay(db: D1Database, code: string, play: Play): Promise<boolean> {
+  const row = await db
     .prepare(
-      `INSERT INTO plays (game_code, session_id, completed_at, score, won_tracks, playable_tracks, per_track)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (game_code, session_id) DO UPDATE SET
-         completed_at = excluded.completed_at,
-         score = excluded.score,
-         won_tracks = excluded.won_tracks,
-         playable_tracks = excluded.playable_tracks,
-         per_track = excluded.per_track`,
+      `INSERT INTO plays (game_code, session_id, name, completed_at, score, won_tracks, playable_tracks, per_track)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (game_code, session_id) DO NOTHING
+       RETURNING session_id`,
     )
     .bind(
       code,
       play.sessionId,
+      play.name,
       play.completedAt,
       play.score,
       play.wonTracks,
       play.playableTracks,
       JSON.stringify(play.perTrack),
     )
-    .run();
+    .first();
+  return row !== null;
 }
 
 export async function hasPlay(db: D1Database, code: string, sessionId: string): Promise<boolean> {

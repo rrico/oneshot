@@ -1,5 +1,5 @@
 {
-  "name": "oneshot",
+  "name": "mixtape",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -16,6 +16,9 @@
   },
   "dependencies": {
     "@cf-wasm/og": "^0.5.0",
+    "@fontsource/courier-prime": "^6.0.0",
+    "@fontsource/karla": "^6.0.0",
+    "@fontsource/permanent-marker": "^6.0.0",
     "@hono/zod-validator": "^0.9.1",
     "hono": "^4.13.18",
     "react": "^19.2.7",

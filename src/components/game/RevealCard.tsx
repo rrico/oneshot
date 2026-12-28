@@ -12,22 +12,22 @@ export function RevealCard({ track, outcome, attempt }: RevealCardProps) {
   return (
     <div
       className={cn(
-        'flex items-center gap-4 rounded-2xl border p-4',
-        outcome === 'won' ? 'win-pulse border-success/50 bg-success/10' : 'border-edge bg-panel',
+        'card taped flex -rotate-[0.6deg] items-center gap-3.5 p-3.5',
+        outcome === 'won' && 'win-pulse bg-[#fffbe0]',
       )}
     >
       {track.artUrl ? (
-        <img src={track.artUrl} alt={`Album art for ${track.album}`} className="h-20 w-20 rounded-lg object-cover" />
+        <img src={track.artUrl} alt={`Album art for ${track.album}`} className="art h-[84px] w-[84px]" />
       ) : (
-        <span className="flex h-20 w-20 items-center justify-center rounded-lg bg-surface text-2xl text-ink-faint">♪</span>
+        <span className="art flex h-[84px] w-[84px] items-center justify-center text-2xl text-ink-faint">♪</span>
       )}
       <div className="min-w-0">
-        <p className={cn('text-sm font-medium', outcome === 'won' ? 'text-success' : 'text-ink-muted')}>
+        <p className={cn('text-sm font-bold', outcome === 'won' ? 'text-success' : 'text-ink-muted')}>
           {outcome === 'won'
-            ? `Got it on attempt ${attempt}${attempt === 1 ? ' — one shot!' : ''}`
-            : 'Out of attempts — it was'}
+            ? `Got it on try ${attempt}${attempt === 1 ? '. One shot!' : ''}`
+            : 'Out of tries. It was'}
         </p>
-        <p className="truncate text-lg font-semibold text-ink">{track.title}</p>
+        <p className="line-clamp-2 font-marker text-2xl leading-[1.15] text-ink">{track.title}</p>
         <p className="truncate text-sm text-ink-muted">
           {track.artist}
           {track.album ? ` · ${track.album}` : ''}
